@@ -3,7 +3,8 @@ import Link from "next/link";
 import { business, formatPrice, image, menu, menuItem, slugify } from "@/lib/content";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Picture } from "@/components/Picture";
-import { AboutMotion, Ornament } from "@/components/AboutMotion";
+import { AboutMotion } from "@/components/AboutMotion";
+import { AboutScene } from "@/components/AboutScene";
 import { IconArrowRight, IconArrowUpRight, IconCup, IconGlass, IconPlate } from "@/components/Icons";
 
 export const metadata: Metadata = {
@@ -77,7 +78,8 @@ const offer = [
  *   4. the statement, then the shared table full-bleed
  *   5. the navy band: Coffee / Kitchen / Bar, one large outline of the logo's face bleeding off the edge
  *   6. Come say hello: the address and hours from business.json, directions and booking
- * Decoration, sparingly: four ink ornaments that draw themselves once, two handwritten notes, hairlines.
+ * Decoration, sparingly: four small scroll-linked line scenes beside the headings (components/AboutScene.tsx),
+ * two handwritten notes, hairlines.
  */
 export default function AboutPage() {
   const brunch = image("about-brunch");
@@ -113,7 +115,7 @@ export default function AboutPage() {
 
       {/* 2) our story */}
       <section className="astory container" aria-labelledby="about-story" data-testid="about-story">
-        <Ornament id="ctx-pendant-a" className="aorn--pendant" />
+        <AboutScene kind="light" />
         <p className="about-label">OUR STORY</p>
         <h2 id="about-story" className="about-h2">
           A name with two meanings.
@@ -132,9 +134,11 @@ export default function AboutPage() {
         <div className="about-split">
           <h2 id="about-day" className="about-h2">
             From first pour to last call.
-            <Ornament id="prop-cup-blue" className="aorn--cup" />
           </h2>
-          <p className="about-copy">Doors open at 7:30. Here&rsquo;s how the day goes.</p>
+          <div className="about-copy">
+            <p>Doors open at 7:30. Here&rsquo;s how the day goes.</p>
+            <AboutScene kind="pour" />
+          </div>
         </div>
         <ol className="aday-cards" data-testid="day-cards">
           {day.map((stop, i) => (
@@ -171,12 +175,14 @@ export default function AboutPage() {
         <div className="about-split container">
           <h2 id="about-statement" className="about-h2">
             Brunch you know. Seasoned the Lebanese way.
-            <Ornament id="prop-plate-food" className="aorn--plate" />
           </h2>
           <p className="about-copy">
             The menu keeps the classics and seasons them the way they eat at home: labneh under the eggs, za&rsquo;atar on the bread, pomegranate
             where it belongs.
           </p>
+        </div>
+        <div className="container">
+          <AboutScene kind="brunch" />
         </div>
         <figure className="astate-photo aphoto" data-reveal="wipe" data-testid="about-spread">
           <Picture image={spread} sizes="100vw" alt={spread.alt} />
@@ -204,7 +210,7 @@ export default function AboutPage() {
         <div className="about-split">
           <h2 id="about-hello" className="ahello-line">
             Come say hello.
-            <Ornament id="prop-glass" className="aorn--glass" />
+            <AboutScene kind="cheers" />
           </h2>
           <div className="about-copy">
             <address className="ahello-address" data-testid="about-address">

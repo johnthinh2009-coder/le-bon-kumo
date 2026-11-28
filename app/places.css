@@ -113,46 +113,18 @@
   clip-path: inset(0 0 0 0);
 }
 
-/* ink ornaments (components/AboutMotion.tsx): navy ink and one spot colour. Each draws itself once as
-   it enters the view: the ink's outline over 900ms, then the ink and the colour fade in */
-.aorn {
-  position: absolute;
+/* the line scenes beside the headings (components/AboutScene.tsx): the sprite's navy ink, scroll-linked.
+   They sit in the margins next to the headings, never over a photo or text; on narrower screens they
+   drop into the flow under (or above) the heading, scaled */
+.ascene {
   display: block;
   color: var(--color-ink);
-  overflow: visible;
+  overflow: hidden;
   pointer-events: none;
-}
-.aorn-ink {
-  fill: currentColor;
-  stroke: currentColor;
-  stroke-width: 0.6;
-}
-.about[data-armed] .aorn .aorn-ink {
-  fill-opacity: 0;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-}
-.about[data-armed] .aorn .aorn-fill {
-  opacity: 0;
-}
-.about[data-armed] .aorn[data-shown] .aorn-ink {
-  fill-opacity: 1;
-  stroke-dashoffset: 0;
-  transition: stroke-dashoffset 0.9s ease-in-out, fill-opacity 0.4s 0.75s ease;
-}
-.about[data-armed] .aorn[data-shown] .aorn-fill {
-  opacity: 1;
-  transition: opacity 0.4s 0.85s ease;
 }
 /* nothing on this page may widen it */
 .about {
   overflow-x: clip;
-}
-/* below 768px only the pendant stays */
-@media (max-width: 767px) {
-  .aorn:not(.aorn--pendant) {
-    display: none;
-  }
 }
 
 /* ── 1. the opening: the kicker, the headline left, the intro right (top-aligned) ── */
@@ -236,16 +208,20 @@
   max-width: 640px;
   margin-top: 1.5rem;
 }
-/* the wicker pendant hangs beside the headline, from the top of the section */
-.aorn--pendant {
-  top: 0;
-  right: 2%;
-  width: clamp(74px, 9vw, 118px);
+/* the pendant, its light and a guest: above the label on narrow screens; in the left margin, beside the
+   centred headline, from 1200px */
+.ascene--light {
+  width: clamp(150px, 40vw, 200px);
+  aspect-ratio: 900 / 930;
+  margin-bottom: 0.75rem;
 }
-@media (min-width: 768px) {
-  .aorn--pendant {
-    right: auto;
-    left: max(4%, calc(50% - 540px));
+@media (min-width: 1200px) {
+  .ascene--light {
+    position: absolute;
+    top: 0;
+    right: calc(50% + 400px);
+    width: clamp(170px, calc(50% - 450px), 250px);
+    margin: 0;
   }
 }
 
@@ -253,10 +229,26 @@
 .aday {
   padding-block: clamp(3.5rem, 8vw, 6.5rem);
 }
-.aorn--cup {
-  left: calc(100% + 0.3em);
-  bottom: 0.12em;
-  width: clamp(84px, 8vw, 112px);
+/* the counter, the cup and S1: under the short line beside the headline. The two glasses: beside the
+   headline's last line (under it on phones) */
+.ascene--pour,
+.ascene--cheers {
+  aspect-ratio: 900 / 700;
+  margin-top: 0.75rem;
+  width: 170px;
+}
+.ascene--pour {
+  width: clamp(170px, 14vw, 215px);
+  aspect-ratio: 980 / 700;
+}
+@media (min-width: 768px) {
+  .ascene--cheers {
+    position: absolute;
+    left: calc(100% + 0.3em);
+    bottom: 0.05em;
+    margin: 0;
+    width: clamp(140px, 12vw, 190px);
+  }
 }
 @media (min-width: 768px) {
   .aday .about-h2,
@@ -357,15 +349,15 @@
 .astate {
   padding-top: clamp(3.5rem, 8vw, 6.5rem);
 }
-/* the plate sits under the headline, in the space before the photo */
-.aorn--plate {
-  left: 0.05em;
-  top: calc(100% + 0.4em);
-  width: clamp(104px, 9vw, 128px);
+/* S1 brings the plate to the table: in its own row under the headline, before the photo */
+.ascene--brunch {
+  width: clamp(230px, 24vw, 330px);
+  aspect-ratio: 1350 / 700;
+  margin-top: clamp(1.25rem, 2.5vw, 2rem);
 }
 .astate-photo {
   height: clamp(240px, 56vh, 620px);
-  margin-top: clamp(2.5rem, 6vw, 4.5rem);
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
   border-radius: 0;
   background: #1d3550;
 }
@@ -424,11 +416,6 @@
 }
 .ahello .about-split {
   margin-top: 0;
-}
-.aorn--glass {
-  left: calc(100% + 0.25em);
-  bottom: 0.1em;
-  width: clamp(44px, 4vw, 58px);
 }
 .ahello-address {
   font-style: normal;
