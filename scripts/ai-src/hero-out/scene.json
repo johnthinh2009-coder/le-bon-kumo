@@ -1,0 +1,132 @@
+{
+  "scene": {
+    "width": 2720,
+    "height": 1536
+  },
+  "glass": {
+    "left": 1127,
+    "right": 1607,
+    "top": 386,
+    "bottom": 1362
+  },
+  "rim": {
+    "cx": 1367,
+    "cy": 420,
+    "rx": 242,
+    "ry": 34
+  },
+  "liquid": {
+    "left": 1131,
+    "right": 1604,
+    "top": 390,
+    "bottom": 1350
+  },
+  "straw": [
+    [
+      1563,
+      96
+    ],
+    [
+      1606,
+      104
+    ],
+    [
+      1552,
+      452
+    ],
+    [
+      1520,
+      446
+    ]
+  ],
+  "label": {
+    "x": 1367,
+    "y": 905
+  },
+  "liquidBox": {
+    "left": 1127,
+    "top": 386,
+    "width": 481,
+    "height": 968
+  },
+  "glassBox": {
+    "left": 1121,
+    "top": 90,
+    "width": 492,
+    "height": 1274
+  },
+  "drinks": {
+    "iced-matcha": {
+      "shift": [
+        0,
+        0
+      ],
+      "exposure": [
+        1,
+        1,
+        1
+      ],
+      "maxDiffOutsideMask": 0
+    },
+    "iced-latte": {
+      "shift": [
+        0,
+        -4
+      ],
+      "exposure": [
+        1.043,
+        1.019,
+        1.015
+      ],
+      "maxDiffOutsideMask": 0
+    },
+    "berry-bliss": {
+      "shift": [
+        0,
+        -4
+      ],
+      "exposure": [
+        1.113,
+        1.087,
+        1.068
+      ],
+      "maxDiffOutsideMask": 0
+    },
+    "peanut-butter-banana": {
+      "shift": [
+        0,
+        -4
+      ],
+      "exposure": [
+        1.051,
+        1.049,
+        1.05
+      ],
+      "maxDiffOutsideMask": 0
+    },
+    "minty-matcha": {
+      "shift": [
+        0,
+        -4
+      ],
+      "exposure": [
+        1.065,
+        1.035,
+        1.024
+      ],
+      "maxDiffOutsideMask": 0
+    },
+    "salted-caramel": {
+      "shift": [
+        0,
+        0
+      ],
+      "exposure": [
+        1.053,
+        1.05,
+        1.048
+      ],
+      "maxDiffOutsideMask": 0
+    }
+  }
+}
