@@ -64,10 +64,16 @@
   height: 100%;
 }
 
-/* the liquid of the current drink, drawn over the glass's own liquid */
-.hero-liquid {
+/* the liquid of the current drink, drawn over the glass's own liquid, inside the glass's silhouette */
+.hero-liquid-clip {
   position: absolute;
   z-index: 4;
+  pointer-events: none;
+  -webkit-mask: var(--glass-mask) 0 0 / 100% 100% no-repeat;
+  mask: var(--glass-mask) 0 0 / 100% 100% no-repeat;
+}
+.hero-liquid {
+  position: absolute;
   pointer-events: none;
 }
 

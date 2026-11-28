@@ -16,7 +16,7 @@
     "note": "One studio photo generated from Le Bon's real iced matcha photo (same glass and straw); only the liquid changes per drink"
   },
   "hero-glass-front": {
-    "file": "/img/hero-glass-front",
+    "file": "/img/hero-glass-front-r16",
     "widths": [
       240,
       260,
@@ -30,7 +30,7 @@
     "note": "The glass from the hero photo itself, so tiles pass behind it"
   },
   "hero-liquid-iced-matcha": {
-    "file": "/img/hero-liquid-iced-matcha",
+    "file": "/img/hero-liquid-iced-matcha-r16",
     "widths": [
       481
     ],
@@ -42,7 +42,7 @@
     "note": "The liquid area of the hero photo for this drink (AI edit of the same photo, composited inside the liquid mask only)"
   },
   "hero-liquid-iced-latte": {
-    "file": "/img/hero-liquid-iced-latte",
+    "file": "/img/hero-liquid-iced-latte-r16",
     "widths": [
       481
     ],
@@ -54,7 +54,7 @@
     "note": "The liquid area of the hero photo for this drink (AI edit of the same photo, composited inside the liquid mask only)"
   },
   "hero-liquid-berry-bliss": {
-    "file": "/img/hero-liquid-berry-bliss",
+    "file": "/img/hero-liquid-berry-bliss-r16",
     "widths": [
       481
     ],
@@ -66,7 +66,7 @@
     "note": "The liquid area of the hero photo for this drink (AI edit of the same photo, composited inside the liquid mask only)"
   },
   "hero-liquid-peanut-butter-banana": {
-    "file": "/img/hero-liquid-peanut-butter-banana",
+    "file": "/img/hero-liquid-peanut-butter-banana-r16",
     "widths": [
       481
     ],
@@ -78,7 +78,7 @@
     "note": "The liquid area of the hero photo for this drink (AI edit of the same photo, composited inside the liquid mask only)"
   },
   "hero-liquid-minty-matcha": {
-    "file": "/img/hero-liquid-minty-matcha",
+    "file": "/img/hero-liquid-minty-matcha-r16",
     "widths": [
       481
     ],
@@ -90,7 +90,7 @@
     "note": "The liquid area of the hero photo for this drink (AI edit of the same photo, composited inside the liquid mask only)"
   },
   "hero-liquid-salted-caramel": {
-    "file": "/img/hero-liquid-salted-caramel",
+    "file": "/img/hero-liquid-salted-caramel-r16",
     "widths": [
       481
     ],

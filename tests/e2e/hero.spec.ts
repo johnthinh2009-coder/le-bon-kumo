@@ -113,6 +113,30 @@ test.describe("hero: one photo, the liquid swirls", () => {
     await expect(page.locator(card)).not.toContainText("$");
   });
 
+  test("no backdrop in the glass: its cut-out is transparent past the walls, and the liquid is clipped by the same silhouette", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForSelector(`${card}[data-ready]`);
+    const clip = page.getByTestId("hero-liquid-clip");
+    const glassSrc = await page.locator(".hero-glass img").getAttribute("src");
+    expect(await clip.evaluate((el) => getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage)).toContain(glassSrc!.replace(/-\d+\.webp$/, ""));
+    await expect(clip.locator("canvas")).toHaveCount(1);
+    // the glass narrows toward its foot: below the rim, the outermost columns of the cut-out are empty
+    const alpha = await page.evaluate(async (src) => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      const ctx = c.getContext("2d")!;
+      ctx.drawImage(img, 0, 0);
+      const at = (fx: number, fy: number) => ctx.getImageData(Math.round(fx * (c.width - 1)), Math.round(fy * (c.height - 1)), 1, 1).data[3];
+      return [at(0, 0.7), at(1, 0.7), at(0.985, 0.75), at(0.01, 0.75), at(0.5, 0.7)];
+    }, glassSrc!);
+    expect(alpha.slice(0, 4)).toEqual([0, 0, 0, 0]);
+    expect(alpha[4]).toBe(255);
+  });
+
   test("there is only ONE glass and ONE scene photo in the hero", async ({ page }) => {
     await page.goto("/");
     await page.waitForSelector(`${card}[data-ready]`);

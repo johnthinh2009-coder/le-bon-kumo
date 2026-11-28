@@ -539,14 +539,33 @@ export function Hero({ drinks, scene, title, header }: { drinks: HeroDrink[]; sc
               <Picture image={scene.glass} sizes="(max-width: 640px) 50vw, 20vw" alt="" eager />
             </div>
 
-            <canvas
-              ref={canvasRef}
-              className="hero-liquid"
-              data-testid="hero-liquid"
-              data-colour={current.colour}
-              aria-hidden="true"
-              style={{ left: pct(scene.liquidBox.left, SW), top: pct(scene.liquidBox.top, SH), width: pct(scene.liquidBox.width, SW), height: pct(scene.liquidBox.height, SH) }}
-            />
+            {/* the liquid (the outgoing and the incoming drink share this one canvas) is clipped by the glass's
+                own silhouette, the same alpha the glass layer is cut with: nothing can show past its walls */}
+            <div
+              className="hero-liquid-clip"
+              data-testid="hero-liquid-clip"
+              style={{
+                left: pct(scene.glassBox.left, SW),
+                top: pct(scene.glassBox.top, SH),
+                width: pct(scene.glassBox.width, SW),
+                height: pct(scene.glassBox.height, SH),
+                ["--glass-mask" as string]: `url("${scene.glass.file}-${scene.glass.widths.at(-1)}.webp")`,
+              }}
+            >
+              <canvas
+                ref={canvasRef}
+                className="hero-liquid"
+                data-testid="hero-liquid"
+                data-colour={current.colour}
+                aria-hidden="true"
+                style={{
+                  left: pct(scene.liquidBox.left - scene.glassBox.left, scene.glassBox.width),
+                  top: pct(scene.liquidBox.top - scene.glassBox.top, scene.glassBox.height),
+                  width: pct(scene.liquidBox.width, scene.glassBox.width),
+                  height: pct(scene.liquidBox.height, scene.glassBox.height),
+                }}
+              />
+            </div>
           </div>
 
           {/* the current drink, for screen readers only: nothing is written on the glass */}
