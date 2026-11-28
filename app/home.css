@@ -760,8 +760,11 @@
   opacity: 0;
 }
 /* the shopfront illustration at the very bottom (components/FooterStorefront.tsx): the client's own
-   drawing (footer-final-v2.png), cropped only. Desktop: full bleed at ~1.91:1, never upscaled more than
-   1.15x (1766px); wider than that it is centred on the drawing's own sky colour. Phones: its own 4:3 crop. */
+   drawing (footer-final-v2.png), cropped only, as a short band. Desktop: 260-300px tall and at most 1000px
+   wide (wider, a band this short could only hold the wall sign), covered from the top (the sky is already
+   cropped off, so the ground goes): the wall logo, the fascia, the door and the umbrellas; on the
+   drawing's own sky colour. Phones: its own crop, 200px tall: the same four. The heights are fixed, so
+   nothing shifts as it loads. */
 .lfooter-scenes {
   background: #fdeee1;
 }
@@ -771,11 +774,20 @@
 }
 .lfooter-scene--wide {
   display: none;
-  max-width: 1766px;
-  aspect-ratio: 1536 / 806;
+  max-width: 1000px;
+  height: clamp(260px, 26vw, 300px);
+  overflow: hidden;
+}
+@media (min-width: 1001px) {
+  .lfooter-scenes {
+    padding-top: 1.5rem;
+  }
+  .lfooter-scene--wide {
+    border-radius: 16px 16px 0 0;
+  }
 }
 .lfooter-scene--phone {
-  aspect-ratio: 4 / 3;
+  height: 200px;
 }
 @media (min-width: 768px) {
   .lfooter-scene--phone {
@@ -793,6 +805,7 @@
 }
 .lfooter-scene-img {
   object-fit: cover;
+  object-position: 50% 0;
 }
 /* the demo note: small, above the drawing */
 .lfooter-demo {

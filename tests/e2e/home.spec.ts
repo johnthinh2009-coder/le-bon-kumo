@@ -104,19 +104,21 @@ test.describe("home: Lumi Lane V1 structure", () => {
       // the lettering and the logo are the client's, in the picture: nothing is laid over it
       expect(await scene.evaluate((el) => [...el.querySelectorAll("*")].filter((n) => !["PICTURE", "SOURCE", "IMG"].includes(n.tagName)).length)).toBe(0);
       const box = (await scene.boundingBox())!;
+      // a short band, covered from the top (the wall logo and the fascia always whole)
+      expect(await img.evaluate((el) => [getComputedStyle(el).objectFit, getComputedStyle(el).objectPosition])).toEqual(["cover", "50% 0px"]);
       if (key === "wide") {
-        expect(Math.abs(box.width / box.height - 1536 / 806)).toBeLessThan(0.02);
-        expect(box.width / 1536).toBeLessThanOrEqual(1.15 + 0.001);
-        // wider than 1.15x: capped and centred on the drawing's own sky colour
-        if (w > 1766) {
-          expect(Math.round(box.width)).toBe(1766);
-          expect(Math.abs(box.x - (w - 1766) / 2)).toBeLessThan(2);
-          expect(await page.getByTestId("footer-band").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(253, 238, 225)");
-        } else {
-          expect(Math.round(box.width)).toBe(w);
-        }
+        expect(box.height).toBeGreaterThanOrEqual(260);
+        expect(box.height).toBeLessThanOrEqual(320);
+        if (w === 1440) expect(Math.abs(box.height - 280)).toBeLessThanOrEqual(40);
+        // at most 1000px wide (enough rows for the sign, the fascia, the door and the umbrellas), centred
+        expect(box.width).toBeLessThanOrEqual(1000);
+        expect(Math.abs(box.x + box.width / 2 - w / 2)).toBeLessThan(2);
+        // covered: never drawn past 1.15x
+        expect(Math.max(box.width / 1536, box.height / 806)).toBeLessThanOrEqual(1.15 + 0.001);
+        expect(await page.getByTestId("footer-band").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(253, 238, 225)");
       } else {
-        expect(Math.abs(box.width / box.height - 4 / 3)).toBeLessThan(0.02);
+        expect(Math.round(box.height)).toBe(200);
+        expect(Math.round(box.width)).toBe(w);
         // the fascia's capitals are ~29px tall in the 900px-wide crop: rendered at 11px or more
         expect((29 * box.width) / 900).toBeGreaterThanOrEqual(11);
       }
@@ -138,7 +140,8 @@ test.describe("home: Lumi Lane V1 structure", () => {
     await footer.getByTestId("footer-book").click();
     await expect(page).toHaveURL(/\/book\/?$/);
     await page.getByTestId("footer").getByRole("link", { name: "Menu", exact: true }).click();
-    await expect(page).toHaveURL(/\/menu\/?$/);
+    // (from /book, whose scene has a whole cast to load: a little longer under a busy test run)
+    await expect(page).toHaveURL(/\/menu\/?$/, { timeout: 10_000 });
   });
 
   test("home stays short: at most 4.5 screens at 1440x900", async ({ page }) => {
