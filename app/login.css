@@ -1,8 +1,7 @@
 /* ───────────────────────── /login: "Le Bon Guest Book" ─────────────────────────
-   The open guest book in the centre of the page's light-blue field (components/GuestBook.tsx), S1
-   writing at its right; under it the form (one centred column). No split screen, no box around anything. */
-
-
+   The sign-in lives inside a notebook built in code (components/GuestBook.tsx, components/AuthForm.tsx):
+   closed on load, its cover swings open on the spine; the left page has the title and the tabs, the right
+   page the fields and an ink-stamp button. Phones: one page at a time. No box around anything. */
 .login-page {
   background: var(--color-sky);
   overflow-x: clip;
@@ -10,151 +9,79 @@
 .login-page .site-header--paper {
   background: transparent;
 }
+/* clear of the nav: the tabs stick out above the book */
 .login {
-  padding-block: 0 var(--rhythm);
-}
-.login-grid {
   display: grid;
   justify-items: center;
-  gap: 0.75rem;
-}
-/* the form dock */
-.login-form {
-  width: 100%;
-  max-width: 440px;
-}
-.login .pg-h1 {
-  font-size: 3rem;
-  text-align: center;
-}
-.login-form .pg-line {
-  text-align: center;
-}
-.login-tabs {
-  display: flex;
-  justify-content: center;
-  gap: 1.75rem;
-  margin-block: 1rem 0.6rem;
-  border-bottom: 1px solid rgb(20 39 58 / 0.22);
-}
-.login-tabs button {
-  position: relative;
-  min-height: 44px;
-  padding: 0;
-  font-size: 0.98rem;
-  font-weight: 600;
-  color: rgb(20 39 58 / 0.55);
-  cursor: pointer;
-  transition: color 0.2s;
-}
-.login-tabs button[aria-selected="true"] {
-  color: var(--color-ink);
-}
-.login-tabs button[aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 -1px;
-  height: 2px;
-  background: var(--color-ink);
-}
-.login-tabs button:focus-visible,
-.login-submit:focus-visible {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 3px;
-}
-.login-fields {
-  display: grid;
-  gap: 1rem;
+  padding-block: clamp(44px, 6vh, 64px) var(--rhythm);
 }
 /* errors are plain text, no red boxes */
 .login-error {
-  margin-top: 0.4rem;
-  font-size: 0.86rem;
+  margin-top: 0.3rem;
+  font-size: 0.84rem;
+  line-height: 1.35;
   color: var(--color-ink-soft);
-}
-.login .uline input[aria-invalid="true"] {
-  border-color: rgb(20 39 58 / 0.45);
-}
-.login-submit {
-  width: 100%;
-  min-height: 52px;
-  margin-top: 0.5rem;
-  font-size: 1rem;
-  transition: transform 0.15s var(--ease-kumo), box-shadow 0.15s, background-color 0.2s;
-}
-/* pressed: while it works (and as it is clicked or held) the button sits down into the page */
-.login-submit:active,
-.login-submit[data-pressed] {
-  transform: scale(0.97) translateY(1px);
-  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.35);
-}
-.login-submit[data-pressed]:disabled {
-  opacity: 1;
 }
 .login-page .demo-note {
   font-size: 0.75rem;
   line-height: 1.45;
-  text-align: center;
   color: rgb(20 39 58 / 0.66);
 }
 .login-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 0.5rem;
-  margin-top: 1.5rem;
+  margin-top: 1.25rem;
 }
 .login-wallet {
   display: flex;
-  justify-content: center;
-  margin-top: 1.5rem;
+  margin-top: 1.25rem;
 }
 
-/* ── the guest book (components/GuestBook.tsx): an open notebook in the centre, never under the nav.
-   Sizes are in the stage's own width (cqw). Desktop: about 60% of the screen (smaller on short screens,
-   so the heading, the tabs and the first field stay on the first screen); phones: 92%. ── */
-.login {
-  padding-block: clamp(16px, 3vh, 28px) var(--rhythm);
-}
+/* ── the book: about 900px on desktop, the pages in its own width (cqw) ── */
 .gb-stage {
-  --bw: min(60vw, (100svh - 400px) * 1.6, 980px);
   --rule: 3.5cqw;
   --top: 8cqw;
   --pad: 5.5cqw;
   position: relative;
-  width: max(var(--bw), 440px);
-  aspect-ratio: 1.6;
-  /* the cover, the band and the ribbon reach a little below the pages */
-  margin: 0.5rem 0 calc(max(var(--bw), 440px) * 0.05);
+  width: min(900px, 92vw);
   container-type: inline-size;
   color: var(--color-ink);
 }
-/* navy linen: the cover's edge around the pages (round 10's grain, lit from the upper left) */
-.gb-cover {
+.gb-book {
+  position: relative;
+  aspect-ratio: 1.6;
+  margin-bottom: 4cqw;
+  transition: translate 0.9s cubic-bezier(0.45, 0.05, 0.25, 1);
+}
+/* closed, only the right half (the cover) shows: centre it */
+.gb-stage:is([data-state="closed"], [data-state="band"]) .gb-book {
+  translate: -25% 0;
+}
+/* the back board: navy linen round the pages */
+.gb-book::before {
+  content: "";
   position: absolute;
   inset: -2.2cqw;
-  z-index: 1;
+  z-index: 0;
   border-radius: 1.4cqw;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' seed='11' stitchTiles='stitch' result='n'/%3E%3CfeDiffuseLighting in='n' surfaceScale='1.6' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='225' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 120px 120px,
-    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.035) 0 1px, rgb(0 0 0 / 0) 1px 3px),
-    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.09) 0 1px, rgb(0 0 0 / 0) 1px 3px),
-    #1d3550;
+  background: var(--linen);
   background-blend-mode: soft-light, normal, normal, normal;
   box-shadow:
     0 2.4cqw 4cqw -2.4cqw rgb(20 39 58 / 0.6),
     inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  clip-path: inset(-6cqw -6cqw -6cqw -6cqw);
+  transition: clip-path 0.9s cubic-bezier(0.45, 0.05, 0.25, 1);
 }
-/* the elastic band, round the back cover: it shows above and below the book */
-.gb-band {
-  position: absolute;
-  top: -3.6cqw;
-  bottom: -3.6cqw;
-  right: 7cqw;
-  z-index: 0;
-  width: 1.5cqw;
-  border-radius: 0.5cqw;
-  background: repeating-linear-gradient(to bottom, #0f1d2c 0 2px, #16283b 2px 4px);
+.gb-stage:is([data-state="closed"], [data-state="band"]) .gb-book::before {
+  clip-path: inset(-6cqw -6cqw -6cqw 52%);
+}
+.gb-stage {
+  --linen:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' seed='11' stitchTiles='stitch' result='n'/%3E%3CfeDiffuseLighting in='n' surfaceScale='1.6' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='225' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 120px 120px,
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.035) 0 1px, rgb(0 0 0 / 0) 1px 3px),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.09) 0 1px, rgb(0 0 0 / 0) 1px 3px),
+    #1d3550;
 }
 .gb-pages {
   position: absolute;
@@ -172,31 +99,41 @@
 /* cream cotton paper (round 10's fibres) with faint light-blue rules */
 .gb-page {
   position: relative;
-  overflow: hidden;
+  min-width: 0;
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.03 0.7' numOctaves='2' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.36  0 0 0 0 0.22  0 0 0 0.2 -0.07'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 240px 240px,
     #f8f3e4;
 }
 .gb-page--left {
   border-radius: 0.5cqw 0 0 0.5cqw;
+  transition: opacity 0.2s ease 0.45s;
 }
 .gb-page--right {
+  overflow: clip;
+  overflow-clip-margin: 4cqw;
   border-radius: 0 0.5cqw 0.5cqw 0;
 }
-.gb-page::before {
-  content: "";
-  position: absolute;
-  inset: var(--top) 0 3cqw;
-  background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0) 0 calc(var(--rule) - 1px), rgb(134 180 209 / 0.5) calc(var(--rule) - 1px) var(--rule));
-  pointer-events: none;
+/* the phones' turning leaf has no place in the spread */
+.gb-phone-leaf {
+  display: none;
+}
+/* closed: only the right half of the page block, and the left page waits under the cover's swing */
+/* (open, the clip reaches well past the bookmark tabs that stick out above the page) */
+.gb-pages {
+  transition: clip-path 0.9s cubic-bezier(0.45, 0.05, 0.25, 1);
+  clip-path: inset(-120px -120px -120px -120px);
+}
+.gb-stage:is([data-state="closed"], [data-state="band"]) .gb-pages {
+  clip-path: inset(-120px -120px -120px 50%);
+}
+.gb-stage:is([data-state="closed"], [data-state="band"]) .gb-page--left {
+  opacity: 0;
+  transition: none;
 }
 .gb-head {
-  position: absolute;
-  inset: 3.2cqw 0 auto;
   font-size: max(9px, 1.15cqw);
   font-weight: 600;
   letter-spacing: 0.24em;
-  text-align: center;
   color: rgb(20 39 58 / 0.72);
 }
 /* the stitched spine: the gutter's shadow and the thread */
@@ -230,11 +167,321 @@
   pointer-events: none;
 }
 
-/* the writing: the handwriting font, on the rules. Each glyph reveals with a short stroke-like clip */
-.gb-writing {
+/* ── the cover: navy linen, Le Bon's logo debossed in pale gold; it swings open on the spine (900ms) ── */
+.gb-cover {
+  position: absolute;
+  top: -2.2cqw;
+  bottom: -2.2cqw;
+  left: 50%;
+  right: -2.2cqw;
+  z-index: 6;
+  transform-origin: 0 50%;
+  transform: perspective(2400px) rotateY(0deg);
+  backface-visibility: hidden;
+  transition:
+    transform 0.9s cubic-bezier(0.45, 0.05, 0.25, 1),
+    visibility 0s linear 0.9s;
+  pointer-events: none;
+}
+.gb-cover-face {
   position: absolute;
   inset: 0;
+  border-radius: 0.6cqw 1.4cqw 1.4cqw 0.6cqw;
+  background: var(--linen);
+  background-blend-mode: soft-light, normal, normal, normal;
+  box-shadow:
+    0 2.4cqw 4cqw -2.4cqw rgb(20 39 58 / 0.6),
+    inset 3cqw 0 3cqw -2.4cqw rgb(0 0 0 / 0.35),
+    inset 0 0 0 1px rgb(255 255 255 / 0.06);
 }
+/* the logo, pressed in and gold: a dark edge above, a lit lip below */
+.gb-cover-logo {
+  position: absolute;
+  left: 46%;
+  top: 46%;
+  width: 62%;
+  translate: -50% -50%;
+  color: #d9c48f;
+  opacity: 0.92;
+  filter: drop-shadow(0 -1px 0 rgb(0 0 0 / 0.6)) drop-shadow(0 1px 0 rgb(255 236 190 / 0.25));
+}
+.gb-cover-shade {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(to right, rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.45));
+  opacity: 0;
+}
+.gb-stage:is([data-state="opening"], [data-state="open"]) .gb-cover {
+  transform: perspective(2400px) rotateY(-180deg);
+  visibility: hidden;
+}
+.gb-stage[data-state="opening"] .gb-cover-shade {
+  animation: gb-shade 0.9s ease-in-out both;
+}
+@keyframes gb-shade {
+  50% {
+    opacity: 1;
+  }
+}
+/* the shade the swinging cover throws on the page under it */
+.gb-page--right::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: linear-gradient(to right, rgb(20 39 58 / 0.28), rgb(20 39 58 / 0) 70%);
+  opacity: 0;
+  pointer-events: none;
+}
+.gb-stage[data-state="opening"] .gb-page--right::after {
+  animation: gb-shade 0.9s ease-in-out both;
+}
+/* the elastic band round the closed book; it slips off before the cover opens */
+.gb-band {
+  position: absolute;
+  top: -3.4cqw;
+  bottom: -3.4cqw;
+  right: 6cqw;
+  z-index: 7;
+  width: 1.5cqw;
+  border-radius: 0.5cqw;
+  background: repeating-linear-gradient(to bottom, #0f1d2c 0 2px, #16283b 2px 4px);
+  box-shadow: -0.3cqw 0 0.6cqw rgb(0 0 0 / 0.35);
+  transition:
+    translate 0.35s ease-in,
+    opacity 0.35s ease-in;
+  pointer-events: none;
+}
+.gb-stage:not([data-state="closed"]) .gb-band {
+  translate: 5cqw 1cqw;
+  opacity: 0;
+}
+
+/* ── the left page: the title, the heading, the line, the tabs ── */
+.gb-left {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 3.4cqw 4.6cqw 3cqw 5.2cqw;
+}
+.gb-title {
+  margin-top: 2.4cqw;
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 100, "opsz" 144, "WONK" 0;
+  font-weight: 560;
+  font-size: clamp(2rem, 5.4cqw, 3.1rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.gb-lede {
+  margin-top: 1.1rem;
+  max-width: 28ch;
+  font-size: clamp(1rem, 1.9cqw, 1.12rem);
+  line-height: 1.5;
+  color: rgb(20 39 58 / 0.8);
+}
+.gb-left .demo-note {
+  margin-top: auto;
+  max-width: 34ch;
+}
+/* the tabs: paper bookmarks sticking out of the page's top edge */
+.gb-tabs {
+  position: absolute;
+  left: 5cqw;
+  bottom: 100%;
+  display: flex;
+  gap: 4px;
+}
+.gb-tabs button {
+  position: relative;
+  min-height: 44px;
+  margin-bottom: -6px;
+  padding: 0 1.1rem 6px;
+  border-radius: 10px 10px 0 0;
+  background: #e9e0c8;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 -2px 6px -3px rgb(20 39 58 / 0.25);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: rgb(20 39 58 / 0.62);
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    translate 0.2s;
+}
+.gb-tabs button[aria-selected="true"] {
+  z-index: 1;
+  background: #f8f3e4;
+  color: var(--color-ink);
+  translate: 0 -4px;
+}
+.gb-tabs button:focus-visible,
+.gb-stamp:focus-visible,
+.gb-to-writing:focus-visible,
+.gb-back:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}
+/* the bookmarks only show once the book is open */
+.gb-tabs {
+  transition: opacity 0.25s ease 0.6s;
+}
+.gb-stage:is([data-state="closed"], [data-state="band"]) .gb-tabs {
+  opacity: 0;
+  transition: none;
+}
+/* phones only: turn to the writing page, and back */
+.gb-to-writing,
+.gb-back {
+  display: none;
+}
+
+/* ── the right page: the fields as ruled lines, the text in the handwriting font ── */
+.gb-right {
+  position: relative;
+  height: 100%;
+  padding: 3.6cqw 5cqw 3cqw 5.6cqw;
+}
+.gb-form {
+  display: grid;
+  gap: 1.4cqw;
+}
+.gb-field {
+  position: relative;
+}
+.gb-label-wrap {
+  display: block;
+}
+.gb-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(20 39 58 / 0.62);
+}
+.gb-field input {
+  display: block;
+  width: 100%;
+  height: 2em;
+  padding: 0 0.15em;
+  border: 0;
+  border-bottom: 1.5px solid rgb(134 180 209 / 0.85);
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--font-hand), "Segoe Print", cursive;
+  font-size: clamp(1.45rem, 3cqw, 1.8rem);
+  line-height: 2em;
+  color: var(--color-ink);
+  outline: none;
+  transition: border-color 0.2s;
+}
+/* focus: the line turns to ink, twice as heavy */
+.gb-field input:focus {
+  border-bottom-color: var(--color-ink);
+  box-shadow: 0 1.5px 0 var(--color-ink);
+}
+.gb-field input[aria-invalid="true"] {
+  border-bottom-color: rgb(20 39 58 / 0.6);
+}
+.gb-field input:disabled {
+  opacity: 1;
+  -webkit-text-fill-color: var(--color-ink);
+}
+.gb-field input[type="date"] {
+  font-size: clamp(1.2rem, 2.4cqw, 1.45rem);
+}
+/* the padlock, doodled in the margin by the password */
+.gb-field .gb-padlock {
+  position: absolute;
+  right: -3.6cqw;
+  bottom: 0.4em;
+  width: 2.6cqw;
+  height: 2.6cqw;
+  min-width: 20px;
+  min-height: 20px;
+}
+.gb-field .gb-scribble {
+  left: -1%;
+  top: 1.55rem;
+  width: 92%;
+  height: 1.7rem;
+}
+.gb-field .gb-scribble path {
+  stroke-width: 2.4;
+}
+.gb-field .gb-underline {
+  left: 0;
+  width: 70%;
+  top: auto;
+  bottom: -0.2rem;
+}
+.gb-notes {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.6rem;
+}
+.gb-note {
+  font-family: var(--font-hand), "Segoe Print", cursive;
+  font-size: clamp(1.45rem, 3cqw, 1.8rem);
+  line-height: 1.2;
+  white-space: pre;
+  color: var(--color-ink);
+}
+.gb-notes .gb-cup {
+  position: static;
+  width: 2.4rem;
+  height: 2.4rem;
+}
+/* the button: an ink stamp, a double rule, pressed a little crooked */
+.gb-stamp {
+  justify-self: start;
+  min-height: 50px;
+  padding: 0 1.7rem;
+  border: 2.5px solid var(--color-ink);
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: inset 0 0 0 3px #f8f3e4, inset 0 0 0 4.5px var(--color-ink);
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 0, "opsz" 24, "WONK" 0;
+  font-weight: 650;
+  font-size: 1rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+  rotate: -2deg;
+  cursor: pointer;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 2.05'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23s)'/%3E%3C/svg%3E") 0 0 / 120px 120px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 2.05'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23s)'/%3E%3C/svg%3E") 0 0 / 120px 120px;
+  transition:
+    scale 0.12s,
+    background-color 0.2s;
+}
+.gb-stamp:hover {
+  background: rgb(20 39 58 / 0.05);
+}
+.gb-stamp:active,
+.gb-stamp[data-pressed] {
+  scale: 0.96;
+  background: rgb(20 39 58 / 0.1);
+}
+.gb-stamp:disabled {
+  cursor: default;
+}
+
+/* the member's page (signed in, or just signed): written lines on the rules */
+.gb-right--signed .gb-line {
+  left: var(--pad);
+}
+.gb-right--signed .gb-flourish {
+  left: var(--pad);
+}
+
+/* the writing: the handwriting font, on the rules. Each glyph reveals with a short stroke-like clip */
 .gb-line {
   position: absolute;
   left: var(--pad);
@@ -381,12 +628,10 @@
   }
 }
 /* a wrong try: one small shake */
-.gb-stage[data-shake="a"] .gb-pages,
-.gb-stage[data-shake="a"] .gb-cover {
+.gb-stage[data-shake="a"] .gb-book {
   animation: gb-shake-a 0.4s ease-in-out;
 }
-.gb-stage[data-shake="b"] .gb-pages,
-.gb-stage[data-shake="b"] .gb-cover {
+.gb-stage[data-shake="b"] .gb-book {
   animation: gb-shake-b 0.4s ease-in-out;
 }
 @keyframes gb-shake-a {
@@ -410,103 +655,208 @@
   }
 }
 
-/* S1, at the book's right, facing it; the hand with the fountain pen over the page */
-.gb-writer {
+/* the member's page carries the rules its lines sit on */
+.gb-right--signed::before {
+  content: "";
   position: absolute;
-  z-index: 3;
-  left: calc(100% - 4.5cqw);
-  bottom: -2.4cqw;
-  height: 86%;
-  aspect-ratio: 430 / 650;
-  overflow: visible;
+  inset: var(--top) 0 3cqw;
+  background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0) 0 calc(var(--rule) - 1px), rgb(134 180 209 / 0.5) calc(var(--rule) - 1px) var(--rule));
   pointer-events: none;
 }
+.gb-field .gb-padlock {
+  top: auto;
+}
+
+/* the pen: a small fountain pen, its nib on the writing */
 .gb-pen {
   position: absolute;
   left: 0;
   top: 0;
-  z-index: 6;
-  width: 11cqw;
+  z-index: 8;
+  width: max(34px, 4.6cqw);
   aspect-ratio: 1;
-  overflow: visible;
   pointer-events: none;
-  /* the hand hides the paper under it */
-  --sil: #fbf7ec;
-  transition: transform 0.11s ease-out;
+  filter: drop-shadow(0.4cqw 0.6cqw 0.5cqw rgb(20 39 58 / 0.25));
+  transition: transform 0.12s ease-out;
+}
+.gb-pen-art {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .gb-pen[data-hidden] {
   display: none;
 }
 
+/* ── phones: one page at a time (the title page, then the writing page), larger text ── */
 @media (max-width: 767px) {
   .gb-stage {
-    --rule: 5cqw;
-    --top: 8cqw;
-    --pad: 4.5cqw;
+    --rule: 7cqw;
+    --top: 16cqw;
+    --pad: 7cqw;
     width: 92vw;
-    aspect-ratio: 1.45;
-    margin-bottom: calc(92vw * 0.13);
+  }
+  .gb-book {
+    aspect-ratio: 0.66;
+    margin-bottom: 6cqw;
+  }
+  .gb-stage:is([data-state="closed"], [data-state="band"]) .gb-book {
+    translate: 0 0;
+  }
+  .gb-stage:is([data-state="closed"], [data-state="band"]) .gb-book::before {
+    clip-path: inset(-6cqw);
+  }
+  .gb-stage:is([data-state="closed"], [data-state="band"]) .gb-pages {
+    clip-path: inset(-120px);
+  }
+  .gb-pages {
+    grid-template-columns: 1fr;
+  }
+  .gb-page {
+    grid-area: 1 / 1;
+    border-radius: 1cqw;
+  }
+  .gb-page--right {
+    overflow-clip-margin: 8cqw;
+  }
+  .gb-stage[data-page="left"] .gb-page--right,
+  .gb-stage[data-page="right"] .gb-page--left {
+    visibility: hidden;
+  }
+  .gb-stage:is([data-state="closed"], [data-state="band"]) .gb-page--left {
+    opacity: 1;
+  }
+  .gb-spine,
+  .gb-ribbon {
+    display: none;
+  }
+  .gb-cover {
+    left: -2.2cqw;
   }
   .gb-head {
-    letter-spacing: 0.16em;
+    font-size: 2.6cqw;
   }
-  /* S1 stands in front of the book's lower right corner, feet below it */
-  .gb-writer {
-    left: auto;
-    right: -3cqw;
-    bottom: -13cqw;
-    height: 52%;
+  .gb-left {
+    padding: 7cqw 7cqw 6cqw;
   }
-  .gb-pen {
-    width: 14cqw;
+  .gb-title {
+    margin-top: 5cqw;
+    font-size: 11cqw;
   }
-  .gb-padlock {
+  .gb-lede {
+    font-size: 4.5cqw;
+  }
+  .gb-tabs {
+    left: 6cqw;
+  }
+  .gb-right {
+    padding: 6cqw 8cqw 6cqw 7cqw;
+  }
+  .gb-form {
+    gap: 3.2cqw;
+  }
+  .gb-label {
+    font-size: 3cqw;
+  }
+  .gb-field input,
+  .gb-note {
+    font-size: 7cqw;
+  }
+  .gb-field input[type="date"] {
+    font-size: 5.6cqw;
+  }
+  .gb-field .gb-padlock {
+    right: -6.5cqw;
     width: 5cqw;
     height: 5cqw;
   }
-  .gb-cup {
-    left: calc(var(--pad) + 26cqw);
-    width: 6cqw;
-    height: 6cqw;
+  .gb-to-writing,
+  .gb-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--color-ink);
   }
-  .gb-flourish {
-    width: 22cqw;
-    height: 5.5cqw;
+  .gb-to-writing {
+    align-self: flex-start;
+    margin-top: 6cqw;
+    padding: 0 1.2rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 10px;
+  }
+  .gb-back {
+    margin: -2cqw 0 1cqw -1cqw;
+    padding: 0 0.3rem;
+    font-size: 0.9rem;
+    color: rgb(20 39 58 / 0.7);
+  }
+  /* turning to the writing page: the title page's leaf swings over */
+  .gb-phone-leaf {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    border-radius: 1cqw;
+    background: #f8f3e4;
+    transform-origin: 0 50%;
+    backface-visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .gb-stage[data-page="right"] .gb-phone-leaf {
+    animation: gb-phone-turn 0.45s cubic-bezier(0.45, 0.05, 0.3, 1) both;
+  }
+  .gb-pen {
+    width: 9cqw;
   }
   .gb-seal {
-    left: var(--pad);
-    width: 14cqw;
-    height: 14cqw;
-  }  .login .pg-h1 {
-    font-size: 2.25rem;
+    width: 22cqw;
+    height: 22cqw;
   }
-  .login-tabs {
-    margin-block: 0.6rem 0.4rem;
+  .gb-flourish {
+    width: 36cqw;
+    height: 9cqw;
   }
-  .login-grid {
-    gap: 0.25rem;
+}
+@keyframes gb-phone-turn {
+  from {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(0deg);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(-100deg);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .gb-book,
+  .gb-book::before,
+  .gb-cover,
+  .gb-band,
+  .gb-page--left {
+    transition: none !important;
+  }
+  .gb-cover,
+  .gb-band,
+  .gb-phone-leaf,
+  .gb-leaf,
+  .gb-pen {
+    display: none !important;
+  }
   .gb-g,
   .gb-underline,
   .gb-mark path,
   .gb-doodle path,
-  .gb-leaf,
-  .gb-stage[data-shake] .gb-pages,
-  .gb-stage[data-shake] .gb-cover {
+  .gb-stage[data-shake] .gb-book {
     animation: none;
   }
   .gb-mark path,
   .gb-doodle path {
     stroke-dasharray: none;
-  }
-  .gb-leaf {
-    display: none;
-  }
-  .gb-pen {
-    display: none;
   }
   .seal[data-draw] .seal-line,
   .seal[data-draw] .seal-dots,
@@ -514,6 +864,23 @@
     animation: none;
     stroke-dasharray: none;
   }
+}
+/* already open for good (reduced motion, or someone signed in): no cover */
+.gb-stage[data-still] .gb-cover,
+.gb-stage[data-still] .gb-band {
+  display: none;
+}
+
+.gb-stage[data-still] .gb-book {
+  translate: 0 0 !important;
+  transition: none;
+}
+.gb-stage[data-still] .gb-book::before,
+.gb-stage[data-still] .gb-pages {
+  clip-path: none !important;
+}
+.gb-stage[data-still] .gb-page--left {
+  opacity: 1 !important;
 }
 
 /* ── the Le Bon Seal (components/Seal.tsx, lib/seal.ts) ── */

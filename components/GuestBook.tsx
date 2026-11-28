@@ -1,30 +1,24 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Seal } from "@/components/Seal";
 
 /**
- * "Le Bon Guest Book" on /login and /signup: a big open notebook (built in code: a navy linen cover edge,
- * an elastic band, a ribbon, a stitched spine, cream ruled pages), with S1 standing at its right
- * (public/book/sprite.svg: S1-write-stand / -pause / -turn-page, the round-7 line style). The left page
- * carries the header "LE BON · GUEST BOOK"; the right page is the writing page.
- *  - lines: what is written, in the site's handwriting font. Each glyph reveals with a short stroke-like
- *    clip (90ms) as it appears; the pen (the sprite's hand-pen, nib at its bottom left) moves to the
- *    newest glyph of the line it is writing.
- *  - marks and doodles: an underline, a scribble-out, a padlock in the margin, a tiny cup, a flourish
- *    and the member's Le Bon Seal (lib/seal.ts), each stroke-drawn in ink.
- *  - turn: each new value turns the right page over (a page curl), to a fresh page.
- * `still` (reduced motion, or someone already signed in): everything is simply there, no pen travel.
- * The book is decoration (aria-hidden); the form and its status line carry the meaning.
+ * "Le Bon Guest Book" on /login and /signup: the sign-in lives inside a notebook built in code.
+ *  - On load it lies closed: a navy linen cover with Le Bon's logo debossed in pale gold, an elastic band
+ *    and a ribbon. After ~500ms the band slips off and the cover swings open on its hinge (900ms, a shade
+ *    moving across it) to the spread. A tap, or focusing a field, opens it at once; reduced motion: open.
+ *  - The spread (about 900px on desktop): the left page and the right page are given by the caller (the
+ *    title, the tabs; the fields, the stamp button). Phones show one page at a time (`page`), and turn the
+ *    leaf between them.
+ *  - A small fountain pen (drawn in code, no hand) glides to wherever the writing is: the end of the text
+ *    in the focused field, the newest glyph of a written line, or the doodle being drawn.
+ *  - `turn`: each new value turns the right page over (a page curl).
  */
 
 export type GuestLine = { key: string; text: string; row: number; mark?: "underline" | "scribble"; size?: "small" };
 export type GuestDoodles = { padlock?: boolean; cup?: boolean; flourish?: boolean; seal?: string };
-export type PenTarget = { line: string } | { doodle: "padlock" | "cup" | "flourish" | "seal" | "underline" | "scribble" } | null;
-export type WriterPose = "write" | "pause" | "turn";
-
-const SPRITE = "/book/sprite.svg";
-const NIB = { x: 126, y: 956 }; // the hand-pen's nib, in its 1024 tile
+export type PenTarget = { field: string } | { line: string } | { doodle: "padlock" | "cup" | "flourish" | "seal" | "underline" | "scribble" } | null;
 
 /* doodles, in a 100 x 100 box (stroke-drawn: pathLength 1) */
 const PADLOCK = "M30 46 V34 a20 20 0 0 1 40 0 V46 M22 46 H78 V86 H22 Z M50 60 v12";
@@ -44,112 +38,208 @@ function Glyphs({ text, still }: { text: string; still?: boolean }) {
   );
 }
 
+/** written lines and doodles on the right page (the sequences' own writing) */
+export function Writing({ lines, doodles = {}, still }: { lines: GuestLine[]; doodles?: GuestDoodles; still?: boolean }) {
+  return (
+    <>
+      {lines.map((line) => (
+        <p key={line.key} className="gb-line" data-line={line.key} data-size={line.size} style={{ ["--row" as string]: line.row }}>
+          <span className="gb-text">
+            <Glyphs text={line.text} still={still} />
+          </span>
+          {line.mark === "underline" && <span className="gb-underline" data-doodle="underline" data-testid="gb-underline" />}
+          {line.mark === "scribble" && (
+            <svg className="gb-mark gb-scribble" viewBox="0 0 100 36" preserveAspectRatio="none" data-doodle="scribble" data-testid="gb-scribble">
+              <path d={SCRIBBLE} pathLength={1} />
+            </svg>
+          )}
+        </p>
+      ))}
+      {doodles.cup && (
+        <svg className="gb-doodle gb-cup" viewBox="0 0 100 100" data-doodle="cup" data-testid="gb-cup" aria-hidden="true">
+          <path d={CUP} pathLength={1} />
+        </svg>
+      )}
+      {doodles.flourish && (
+        <svg className="gb-doodle gb-flourish" viewBox="0 0 200 50" data-doodle="flourish" data-testid="gb-flourish" aria-hidden="true">
+          <path d={FLOURISH} pathLength={1} />
+        </svg>
+      )}
+      {doodles.seal && (
+        <div className="gb-seal" data-doodle="seal" data-testid="gb-seal">
+          <Seal name={doodles.seal} draw={!still} />
+        </div>
+      )}
+    </>
+  );
+}
+
+export function Padlock() {
+  return (
+    <svg className="gb-doodle gb-padlock" viewBox="0 0 100 100" data-doodle="padlock" data-testid="gb-padlock" aria-hidden="true">
+      <path d={PADLOCK} pathLength={1} />
+    </svg>
+  );
+}
+
+/** a fountain pen, nib down-left (its tip at 4, 96 in a 100 box) */
+function Pen() {
+  return (
+    <svg className="gb-pen-art" viewBox="0 0 100 100" aria-hidden="true">
+      <g strokeLinejoin="round" strokeLinecap="round">
+        {/* the barrel and the cap band */}
+        <path d="M30 58 L78 10 a8 8 0 0 1 12 12 L42 70 Z" fill="#1d3550" stroke="#14273a" strokeWidth="2" />
+        <path d="M66 22 L78 34" stroke="#d9c48f" strokeWidth="3" />
+        {/* the section and the nib */}
+        <path d="M30 58 L42 70 L34 78 L22 66 Z" fill="#14273a" />
+        <path d="M22 66 L34 78 L12 90 L4 96 L10 88 Z" fill="#c9b27a" stroke="#14273a" strokeWidth="1.6" />
+        <path d="M8 92 L24 76" stroke="#14273a" strokeWidth="1.2" />
+      </g>
+    </svg>
+  );
+}
+
+const TIP = { x: 0.04, y: 0.96 };
+
 export function GuestBook({
-  lines,
-  doodles = {},
+  left,
+  right,
   pen,
-  pose = "write",
   turn = 0,
-  still,
   shake = 0,
+  still,
+  page = "left",
+  penKey = "",
 }: {
-  lines: GuestLine[];
-  doodles?: GuestDoodles;
+  left: ReactNode;
+  right: ReactNode;
   pen: PenTarget;
-  pose?: WriterPose;
   turn?: number;
-  still?: boolean;
   shake?: number;
+  /** reduced motion (or someone already signed in): no opening, no pen travel */
+  still?: boolean;
+  /** phones: the page on show */
+  page?: "left" | "right";
+  /** anything that should move the pen when it changes (the text being written) */
+  penKey?: string;
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
-  const penRef = useRef<SVGSVGElement>(null);
+  const penRef = useRef<HTMLDivElement>(null);
+  // closed → band (the band slips off) → opening (the cover swings) → open
+  const [state, setState] = useState<"closed" | "band" | "opening" | "open">("closed");
+  const timers = useRef<number[]>([]);
 
-  /* the pen's nib goes to the end of the line being written, or to the doodle being drawn */
-  const penKey = pen ? ("line" in pen ? `line:${pen.line}` : pen.doodle) : "";
-  const penLine = pen && "line" in pen ? (lines.find((l) => l.key === pen.line)?.text ?? "") : "";
+  const openNow = () => {
+    timers.current.forEach((id) => window.clearTimeout(id));
+    setState("open");
+  };
+  useEffect(() => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still || reduced) {
+      timers.current.push(window.setTimeout(() => setState("open"), 0));
+    } else {
+      timers.current.push(window.setTimeout(() => setState("band"), 500));
+      timers.current.push(window.setTimeout(() => setState("opening"), 850));
+      timers.current.push(window.setTimeout(() => setState("open"), 1750));
+    }
+    const list = timers.current;
+    return () => list.forEach((id) => window.clearTimeout(id));
+  }, [still]);
+
+  /* the pen's nib goes to the end of the writing */
+  const target = pen ? ("field" in pen ? `field:${pen.field}` : "line" in pen ? `line:${pen.line}` : pen.doodle) : "";
   useLayoutEffect(() => {
     const stage = stageRef.current;
     const tool = penRef.current;
     if (!stage || !tool) return;
     const s = stage.getBoundingClientRect();
-    let x: number;
-    let y: number;
-    let target: Element | null = null;
-    if (penKey.startsWith("line:")) {
-      const line = stage.querySelector(`[data-line="${penKey.slice(5)}"]`);
-      target = line?.querySelector(".gb-g:last-child") ?? line ?? null;
-    } else if (penKey) target = stage.querySelector(`[data-doodle="${penKey}"]`);
-    if (target) {
-      const r = target.getBoundingClientRect();
-      const empty = penKey.startsWith("line:") && !target.classList.contains("gb-g");
-      x = (empty ? r.left : r.right) - s.left;
-      y = r.top + r.height * (penKey.startsWith("line:") ? 0.8 : 0.9) - s.top;
-    } else {
-      // parked on the right page's lower margin
+    let x = 0;
+    let y = 0;
+    let found = false;
+    if (target.startsWith("field:")) {
+      const input = stage.querySelector<HTMLInputElement>(`input[name="${target.slice(6)}"]`);
+      if (input) {
+        const r = input.getBoundingClientRect();
+        const cs = getComputedStyle(input);
+        const ctx = document.createElement("canvas").getContext("2d");
+        let width = 0;
+        if (ctx) {
+          ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+          width = ctx.measureText(input.type === "password" ? "•".repeat(input.value.length) : input.value).width;
+        }
+        const pad = parseFloat(cs.paddingLeft) || 0;
+        x = r.left + pad + Math.min(width, r.width - pad * 2) - s.left;
+        y = r.bottom - r.height * 0.28 - s.top;
+        found = r.width > 0;
+      }
+    } else if (target.startsWith("line:")) {
+      const line = stage.querySelector(`[data-line="${target.slice(5)}"]`);
+      const glyph = line?.querySelector(".gb-g:last-child");
+      const el = glyph ?? line;
+      if (el) {
+        const r = el.getBoundingClientRect();
+        x = (glyph ? r.right : r.left) - s.left;
+        y = r.top + r.height * 0.8 - s.top;
+        found = r.width > 0 || !glyph;
+      }
+    } else if (target) {
+      const el = stage.querySelector(`[data-doodle="${target}"]`);
+      if (el) {
+        const r = el.getBoundingClientRect();
+        x = r.right - s.left;
+        y = r.top + r.height * 0.9 - s.top;
+        found = true;
+      }
+    }
+    if (!found) {
+      // parked in the right page's lower margin
       x = s.width * 0.93;
-      y = s.height * 0.86;
+      y = s.height * 0.9;
     }
     const w = tool.getBoundingClientRect().width || 1;
-    tool.style.transform = `translate(${(x - (NIB.x / 1024) * w).toFixed(1)}px, ${(y - (NIB.y / 1024) * w).toFixed(1)}px)`;
-    tool.dataset.at = penKey || "rest";
-  }, [penKey, penLine, lines, doodles, turn]);
+    tool.style.transform = `translate(${(x - TIP.x * w).toFixed(1)}px, ${(y - TIP.y * w).toFixed(1)}px)`;
+    tool.dataset.at = found ? target : "rest";
+  }, [target, penKey, turn, page, state]);
 
-  const writer = pose === "pause" ? "S1-write-pause" : pose === "turn" ? "S1-turn-page" : "S1-write-stand";
+  const open = state === "open";
   return (
-    <div ref={stageRef} className="gb-stage" data-testid="guestbook" data-still={still || undefined} data-shake={shake ? (shake % 2 ? "a" : "b") : undefined} aria-hidden="true">
-      <div className="gb-band" data-testid="guestbook-band" />
-      <div className="gb-cover" data-testid="guestbook-cover" />
-      <div className="gb-pages">
-        <div className="gb-page gb-page--left">
-          <p className="gb-head">LE BON · GUEST BOOK</p>
+    <div
+      ref={stageRef}
+      className="gb-stage"
+      data-testid="guestbook"
+      data-state={state}
+      data-page={page}
+      data-still={still || undefined}
+      data-shake={shake ? (shake % 2 ? "a" : "b") : undefined}
+      onPointerDown={open ? undefined : openNow}
+      onFocusCapture={open ? undefined : openNow}
+    >
+      <div className="gb-book">
+        <div className="gb-pages">
+          <section className="gb-page gb-page--left" aria-label="Le Bon guest book" data-testid="guestbook-left">
+            {left}
+          </section>
+          <section className="gb-page gb-page--right" data-testid="guestbook-page">
+            {right}
+            {turn > 0 && !still && <div key={turn} className="gb-leaf" data-testid="gb-leaf" aria-hidden="true" />}
+          </section>
+          <div className="gb-spine" data-testid="guestbook-spine" aria-hidden="true" />
+          {/* phones: the leaf that turns from the title page to the writing page */}
+          <div className="gb-phone-leaf" aria-hidden="true" />
         </div>
-        <div className="gb-page gb-page--right" data-testid="guestbook-page">
-          <div className="gb-writing" key={turn}>
-            {lines.map((line) => (
-              <p key={line.key} className="gb-line" data-line={line.key} data-size={line.size} style={{ ["--row" as string]: line.row }}>
-                <span className="gb-text">
-                  <Glyphs text={line.text} still={still} />
-                </span>
-                {line.mark === "underline" && <span className="gb-underline" data-doodle="underline" data-testid="gb-underline" />}
-                {line.mark === "scribble" && (
-                  <svg className="gb-mark gb-scribble" viewBox="0 0 100 36" preserveAspectRatio="none" data-doodle="scribble" data-testid="gb-scribble">
-                    <path d={SCRIBBLE} pathLength={1} />
-                  </svg>
-                )}
-              </p>
-            ))}
-            {doodles.padlock && (
-              <svg className="gb-doodle gb-padlock" viewBox="0 0 100 100" data-doodle="padlock" data-testid="gb-padlock">
-                <path d={PADLOCK} pathLength={1} />
-              </svg>
-            )}
-            {doodles.cup && (
-              <svg className="gb-doodle gb-cup" viewBox="0 0 100 100" data-doodle="cup" data-testid="gb-cup">
-                <path d={CUP} pathLength={1} />
-              </svg>
-            )}
-            {doodles.flourish && (
-              <svg className="gb-doodle gb-flourish" viewBox="0 0 200 50" data-doodle="flourish" data-testid="gb-flourish">
-                <path d={FLOURISH} pathLength={1} />
-              </svg>
-            )}
-            {doodles.seal && (
-              <div className="gb-seal" data-doodle="seal" data-testid="gb-seal">
-                <Seal name={doodles.seal} draw={!still} />
-              </div>
-            )}
+        <div className="gb-ribbon" data-testid="guestbook-ribbon" aria-hidden="true" />
+        {/* the cover: navy linen, Le Bon's logo debossed in pale gold; it swings open on the spine */}
+        <div className="gb-cover" data-testid="guestbook-cover" aria-hidden="true">
+          <div className="gb-cover-face">
+            <span className="gb-cover-logo mark mark-logo" />
           </div>
-          {turn > 0 && !still && <div key={turn} className="gb-leaf" data-testid="gb-leaf" />}
+          <div className="gb-cover-shade" />
         </div>
-        <div className="gb-spine" data-testid="guestbook-spine" />
+        <div className="gb-band" data-testid="guestbook-band" aria-hidden="true" />
       </div>
-      <div className="gb-ribbon" data-testid="guestbook-ribbon" />
-      <svg className="gb-writer" viewBox="170 330 430 650" data-testid="gb-writer" data-pose={pose}>
-        <use href={`${SPRITE}#${writer}`} width={1024} height={1024} transform="translate(1024 0) scale(-1 1)" />
-      </svg>
-      <svg ref={penRef} className="gb-pen" viewBox="0 0 1024 1024" data-testid="gb-pen" data-hidden={still || undefined}>
-        <use href={`${SPRITE}#hand-pen`} width={1024} height={1024} />
-      </svg>
+      <div ref={penRef} className="gb-pen" data-testid="gb-pen" data-hidden={still || !open || undefined} aria-hidden="true">
+        <Pen />
+      </div>
     </div>
   );
 }

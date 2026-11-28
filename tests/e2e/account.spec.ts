@@ -108,62 +108,87 @@ test.describe("/login: Le Bon Guest Book", () => {
     await page.locator("[data-testid=login-form][data-ready]").waitFor();
   };
   const book = (page: Page) => page.getByTestId("guestbook");
+  const opened = (page: Page) => expect(book(page)).toHaveAttribute("data-state", "open", { timeout: 4000 });
   const line = (page: Page, key: string) => book(page).locator(`[data-line="${key}"] .gb-text`);
-  /** the seal a name gives (its signature: rings-style-turn-monogram) */
   const sealOf = (page: Page) => page.getByTestId("gb-seal").locator(".seal").getAttribute("data-seal");
 
-  test("on load: the open guest book (linen cover, band, ribbon, stitched spine, ruled cream pages), S1 at its right; no passport stage", async ({ page }) => {
+  test("on load the book lies closed (navy linen, the logo debossed in gold, a band, a ribbon), then the band slips off and the cover swings open to the spread", async ({ page }) => {
+    // every state the book goes through, recorded from the first paint
+    await page.addInitScript(() => {
+      const seen: string[] = [];
+      (window as unknown as { __states: string[] }).__states = seen;
+      new MutationObserver(() => {
+        const state = document.querySelector("[data-testid=guestbook]")?.getAttribute("data-state");
+        if (state && seen.at(-1) !== state) seen.push(state);
+      }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-state"] });
+    });
     await page.goto("/login/");
-    await page.locator("[data-testid=login-form][data-ready]").waitFor();
-    for (const part of ["guestbook-cover", "guestbook-band", "guestbook-ribbon", "guestbook-spine", "guestbook-page", "gb-writer", "gb-pen"]) await expect(page.getByTestId(part)).toHaveCount(1);
-    await expect(book(page).locator(".gb-head")).toHaveText("LE BON · GUEST BOOK");
-    await expect(page.getByTestId("gb-writer")).toHaveAttribute("data-pose", "write");
-    expect(await page.getByTestId("gb-writer").locator("use").getAttribute("href")).toMatch(/sprite\.svg#S1-write-stand$/);
-    expect(await page.getByTestId("gb-pen").locator("use").getAttribute("href")).toMatch(/sprite\.svg#hand-pen$/);
-    // the writer stands to the right of the book
-    const [b, w] = await Promise.all([page.getByTestId("guestbook-page").boundingBox(), page.getByTestId("gb-writer").boundingBox()]);
-    expect(w!.x + w!.width / 2).toBeGreaterThan(b!.x + b!.width);
-    // nothing is written yet; the passport, the cover lift and the emboss are gone
-    expect(((await book(page).locator(".gb-writing").textContent()) ?? "").trim()).toBe("");
-    await expect(page.locator(".apass, .login-stage, .cseal, [data-testid=login-booklet]")).toHaveCount(0);
-    expect(await page.locator("main").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(169, 204, 227)");
+    for (const part of ["guestbook-cover", "guestbook-band", "guestbook-ribbon", "guestbook-spine", "guestbook-left", "guestbook-page"]) await expect(page.getByTestId(part)).toHaveCount(1);
+    const logo = page.getByTestId("guestbook-cover").locator(".gb-cover-logo");
+    expect(await logo.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage])).toEqual(["rgb(217, 196, 143)", expect.stringContaining("logo.svg")]);
+    expect(await page.getByTestId("guestbook-cover").evaluate((el) => getComputedStyle(el).transitionDuration)).toContain("0.9s");
+    await opened(page);
+    expect(await page.evaluate(() => (window as unknown as { __states: string[] }).__states)).toEqual(["closed", "band", "opening", "open"]);
+    await expect(page.getByTestId("guestbook-cover")).toBeHidden();
+    // the spread: the title, the heading, the line and the bookmark tabs on the left; the fields on the right
+    const left = page.getByTestId("guestbook-left");
+    await expect(left.locator(".gb-head")).toHaveText("LE BON · GUEST BOOK");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back.");
+    await expect(left.locator(".gb-lede")).toHaveText("Sign in to collect your stamps and keep your favourites.");
+    await expect(left.getByRole("tab")).toHaveText(["Sign in", "Create account"]);
+    await expect(page.getByTestId("guestbook-page").getByLabel("Email")).toBeVisible();
+    await expect(page.getByTestId("login-submit")).toHaveText("Sign in");
+    // no standing figure, a small pen (no hand), and no separate form block under the book
+    await expect(page.locator(".gb-writer, use[href*='S1-'], use[href*='hand-pen']")).toHaveCount(0);
+    await expect(page.getByTestId("gb-pen").locator("svg")).toHaveCount(1);
+    await expect(page.locator(".login-form, .login-grid")).toHaveCount(0);
+    expect(await page.locator("main").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(169, 204, 227)");
   });
 
-  test("typing: each character of the email is written on the right page and the pen follows; the password is never written, S1 pauses and doodles a padlock once", async ({ page }) => {
+  test("a tap opens it at once; reduced motion: open from the start", async ({ page, browser }) => {
+    await page.goto("/login/");
+    await expect(book(page)).toHaveAttribute("data-state", "closed");
+    await page.getByTestId("guestbook").click({ position: { x: 60, y: 60 } });
+    await expect(book(page)).toHaveAttribute("data-state", "open", { timeout: 800 }); // well before the 1.75s it takes on its own
+    const context = await browser.newContext({ reducedMotion: "reduce" });
+    const calm = await context.newPage();
+    await calm.goto("/login/");
+    await expect(calm.getByTestId("guestbook")).toHaveAttribute("data-state", "open");
+    await expect(calm.getByTestId("guestbook-cover")).toBeHidden();
+    await expect(calm.getByTestId("gb-pen")).toBeHidden();
+    await context.close();
+  });
+
+  test("the fields are real inputs on ruled lines, written in the handwriting font; the pen follows the text; a password shows dots and a padlock in the margin", async ({ page }) => {
     await page.goto("/login/");
     await page.locator("[data-testid=login-form][data-ready]").waitFor();
+    await opened(page);
+    const email = page.getByLabel("Email");
+    expect(await email.evaluate((el) => [el.tagName, (el as HTMLInputElement).type, el.getAttribute("autocomplete")])).toEqual(["INPUT", "email", "email"]);
+    expect(await page.getByLabel("Password").evaluate((el) => [(el as HTMLInputElement).type, el.getAttribute("autocomplete")])).toEqual(["password", "current-password"]);
+    expect(await email.evaluate((el) => getComputedStyle(el).fontFamily.toLowerCase())).toContain("caveat");
+    await email.pressSequentially("nadia");
     const nib = async () => {
       const pen = (await page.getByTestId("gb-pen").boundingBox())!;
-      return { x: pen.x + (126 / 1024) * pen.width, y: pen.y + (956 / 1024) * pen.height };
+      return pen.x + pen.width * 0.04;
     };
-    await page.getByLabel("Email").pressSequentially("nadia");
-    await expect(line(page, "email")).toHaveText("nadia");
-    await expect(line(page, "email").locator(".gb-g")).toHaveCount(5);
-    // each glyph reveals with a short stroke-like clip
-    expect(await line(page, "email").locator(".gb-g").last().evaluate((el) => [getComputedStyle(el).animationName, getComputedStyle(el).animationDuration])).toEqual(["gb-ink", "0.09s"]);
     await page.waitForTimeout(200);
     const at5 = await nib();
-    const last = (await line(page, "email").locator(".gb-g").last().boundingBox())!;
-    expect(Math.abs(at5.x - (last.x + last.width))).toBeLessThan(4);
-    await page.getByLabel("Email").pressSequentially("@example.com");
-    await expect(line(page, "email")).toHaveText("nadia@example.com");
+    await email.pressSequentially("@example.com");
     await page.waitForTimeout(200);
-    expect((await nib()).x).toBeGreaterThan(at5.x + 40);
-    // the password: never written; S1 pauses; one padlock in the margin
+    expect(await nib()).toBeGreaterThan(at5 + 60);
+    await expect(page.getByTestId("gb-pen")).toHaveAttribute("data-at", "field:email");
+    await expect(page.getByTestId("gb-padlock")).toHaveCount(0);
     await page.getByLabel("Password").pressSequentially("secret-pass");
-    await expect(page.getByTestId("gb-writer")).toHaveAttribute("data-pose", "pause");
     await expect(page.getByTestId("gb-padlock")).toHaveCount(1);
-    await expect(page.getByTestId("gb-pen")).toHaveAttribute("data-at", "padlock");
-    const html = await book(page).innerHTML();
-    expect(html).not.toContain("secret");
-    expect(html).not.toContain("•");
-    await page.getByLabel("Password").pressSequentially("-more");
-    await expect(page.getByTestId("gb-padlock")).toHaveCount(1);
-    // back to the email: the pen goes back to its line
-    await page.getByLabel("Email").focus();
-    await expect(page.getByTestId("gb-writer")).toHaveAttribute("data-pose", "write");
-    await expect(page.getByTestId("gb-pen")).toHaveAttribute("data-at", "line:email");
+    await expect(page.getByTestId("gb-pen")).toHaveAttribute("data-at", "field:password");
+    // the password is only ever in its own field
+    expect(await book(page).innerHTML()).not.toContain("secret");
+    // the keyboard: the tabs, then the fields, then the stamp
+    await page.getByTestId("tab-login").focus();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(email).toBeFocused();
   });
 
   test("a wrong password: the line is scribbled out, 'try again' handwritten, the plain error; the fields keep their values", async ({ page }) => {
@@ -180,13 +205,12 @@ test.describe("/login: Le Bon Guest Book", () => {
     const [r, , b] = (await error.evaluate((el) => getComputedStyle(el).color)).match(/\d+/g)!.map(Number);
     expect(b).toBeGreaterThan(r); // the navy text colour, not red
     await expect(page).toHaveURL(/\/login\/?$/);
-    // typing again starts a clean line
     await page.getByLabel("Email").pressSequentially("x");
     await expect(page.getByTestId("gb-scribble")).toHaveCount(0);
     await expect(line(page, "again")).toHaveCount(0);
   });
 
-  test("sign in: S1 underlines the email, writes 'Welcome back' and a tiny cup, turns the page, then /passport", async ({ page }) => {
+  test("sign in: the email is underlined, 'Welcome back' and a tiny cup are written, the page turns, then /passport", async ({ page }) => {
     await account(page, "nadia@example.com");
     await page.getByLabel("Email").fill("nadia@example.com");
     await page.getByLabel("Password").fill("demo-pass-123");
@@ -195,11 +219,10 @@ test.describe("/login: Le Bon Guest Book", () => {
     await expect(page.getByTestId("gb-underline")).toHaveCount(1);
     await expect(line(page, "hello")).toHaveText("Welcome back", { timeout: 2000 });
     await expect(page.getByTestId("gb-cup")).toHaveCount(1);
-    await expect(page.getByTestId("gb-writer")).toHaveAttribute("data-pose", "turn", { timeout: 2000 });
-    await expect(page.getByTestId("gb-leaf")).toHaveCount(1);
+    await expect(page.getByTestId("gb-leaf")).toHaveCount(1, { timeout: 2000 });
     await expect(page.getByTestId("login-status")).toHaveText("Signed in. Welcome back, Nadia.");
     await expect(page).toHaveURL(/\/passport\/?$/, { timeout: 5000 });
-    expect(Date.now() - started).toBeLessThan(3600); // 2.4s, plus the navigation
+    expect(Date.now() - started).toBeLessThan(3600);
   });
 
   test("a tap anywhere skips to the redirect; a same-site ?next= is honoured", async ({ page }) => {
@@ -216,33 +239,26 @@ test.describe("/login: Le Bon Guest Book", () => {
     expect(Date.now() - started).toBeLessThan(1700);
   });
 
-  test("create account: the name and email are written as typed; S1 turns to a fresh page, writes the name and 'Member since', a flourish and the seal in ink; /passport shows 1 of 8", async ({ page }) => {
+  test("create account: 'Sign the book.'; the stamp signs it: a fresh page, the name, 'Member since', a flourish and the seal in ink; the wallet step; /passport shows 1 of 8", async ({ page }) => {
     await page.goto("/login/");
     await page.locator("[data-testid=login-form][data-ready]").waitFor();
     await page.getByTestId("tab-signup").click();
     await expect(page).toHaveURL(/\/signup\/?$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Create your passport.");
-    await page.getByLabel("Your name").pressSequentially("Rima Haddad");
-    await expect(line(page, "name")).toHaveText("Rima Haddad");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sign the book.");
+    await page.getByLabel("Your name").fill("Rima Haddad");
     await page.getByLabel("Email").fill("rima.new@example.com");
-    await expect(line(page, "email")).toHaveText("rima.new@example.com");
     await page.getByLabel("Password").fill("demo-pass-123");
-    expect(await book(page).innerHTML()).not.toContain("demo-pass");
-    const submit = page.getByTestId("signup-submit");
-    await expect(submit).toHaveText("Create account");
-    await submit.click();
-    // a fresh page: the typed lines are gone, the leaf turns
-    await expect(page.getByTestId("gb-writer")).toHaveAttribute("data-pose", "turn");
+    const stamp = page.getByTestId("signup-submit");
+    await expect(stamp).toHaveText("Sign the book");
+    await stamp.click();
     await expect(page.getByTestId("gb-leaf")).toHaveCount(1);
     await expect(line(page, "member")).toHaveText("Rima Haddad", { timeout: 3000 });
     await expect(line(page, "since")).toHaveText(/^Member since \d{1,2} [A-Z][a-z]+ \d{4}$/, { timeout: 3000 });
     await expect(page.getByTestId("gb-flourish")).toHaveCount(1, { timeout: 3000 });
-    // the member's seal (lib/seal.ts), stroke-drawn in ink
     await expect(page.getByTestId("gb-seal").locator(".seal")).toHaveAttribute("data-seal", /-RH$/, { timeout: 3000 });
-    expect(await page.getByTestId("gb-seal").locator(".seal-line").first().evaluate((el) => [getComputedStyle(el).animationName, getComputedStyle(el).animationDuration])).toEqual(["seal-draw", "0.9s"]);
+    expect(await page.getByTestId("gb-seal").locator(".seal-line").first().evaluate((el) => getComputedStyle(el).animationName)).toBe("seal-draw");
     const seal = await sealOf(page);
     await expect(page.getByTestId("signup-welcome")).toBeVisible({ timeout: 5000 });
-    // the first stamp is in the store, so the passport agrees; the avatar is their seal
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem("lebon.passport.v1") ?? "{}").stamps)).toBe(1);
     await expect(page.getByTestId("account-button").locator(".seal")).toHaveAttribute("data-seal", seal!);
     await page.getByTestId("signup-continue").click();
@@ -268,88 +284,72 @@ test.describe("/login: Le Bon Guest Book", () => {
     await expect(page).toHaveURL(/\/passport\/?$/, { timeout: 5000 });
     await page.goto("/login/");
     await page.locator("[data-testid=account-panel]").waitFor();
+    await expect(page.getByTestId("account-panel")).toContainText("Hello, Rima.");
     await expect(line(page, "member")).toHaveText("Rima Haddad");
     expect(await sealOf(page)).toMatch(/-RH$/);
     await page.locator(".wallet-badge").first().click();
     await expect(page.getByTestId("wallet-pass").locator(".wpass-seal .seal")).toHaveAttribute("data-seal", /-RH$/);
   });
 
-  test("reduced motion: the text appears at once, no pen travel, no page curl; then /passport", async ({ browser }) => {
-    const context = await browser.newContext({ reducedMotion: "reduce" });
-    const page = await context.newPage();
-    await account(page, "calm@example.com");
-    await expect(page.getByTestId("gb-pen")).toBeHidden();
-    await page.getByLabel("Email").pressSequentially("calm@example.com");
-    expect(await line(page, "email").locator(".gb-g").last().evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
-    await page.getByLabel("Password").fill("demo-pass-123");
-    await page.keyboard.press("Enter");
-    await expect(line(page, "hello")).toHaveText("Welcome back");
-    await expect(page.getByTestId("gb-leaf")).toHaveCount(0);
-    await expect(page).toHaveURL(/\/passport\/?$/, { timeout: 5000 });
-    await context.close();
-  });
-
   for (const [width, height] of [
     [1440, 900],
     [1366, 768],
   ]) {
-    test(`${width}x${height}: the book centred, about 60% wide, clear of the nav; the heading, the tabs and the first field above the fold`, async ({ page }) => {
+    test(`${width}x${height}: the spread centred, about 900px, clear of the nav; the heading, the tabs and the first field on the first screen`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       for (const route of ["/login/", "/signup/"]) {
         await page.goto(route);
         await page.locator("form[data-ready]").waitFor();
+        await opened(page);
+        await page.waitForTimeout(950);
         const pages = (await page.locator(".gb-pages").boundingBox())!;
-        const cover = (await page.getByTestId("guestbook-cover").boundingBox())!;
-        const form = (await page.locator(".login-form").boundingBox())!;
-        const pill = (await page.locator(".nav-pill").boundingBox())!;
         expect(Math.abs(pages.x + pages.width / 2 - width / 2)).toBeLessThan(2);
-        expect(Math.abs(form.x + form.width / 2 - width / 2)).toBeLessThan(2);
-        expect(Math.round(form.width)).toBe(440);
-        if (width === 1440) expect(pages.width / width).toBeGreaterThan(0.55);
-        expect(pages.width / width).toBeLessThanOrEqual(0.61);
-        // not under the nav, and the form below the book
-        expect(cover.y).toBeGreaterThan(pill.y + pill.height + 8);
-        expect(cover.y + cover.height).toBeLessThan(form.y);
-        const heading = page.getByRole("heading", { level: 1 });
-        expect(parseFloat(await heading.evaluate((el) => getComputedStyle(el).fontSize))).toBe(48);
-        const first = page.locator(".login-fields input").first();
-        for (const part of [heading, page.getByTestId("tab-signup"), first]) {
+        expect(Math.round(pages.width)).toBe(900);
+        const pill = (await page.locator(".nav-pill").boundingBox())!;
+        const tabs = (await page.getByTestId("tab-login").boundingBox())!;
+        expect(tabs.y).toBeGreaterThan(pill.y + pill.height + 8);
+        for (const part of [page.getByRole("heading", { level: 1 }), page.getByTestId("tab-signup"), page.locator(".gb-form input").first()]) {
           const box = (await part.boundingBox())!;
           expect(box.y + box.height).toBeLessThanOrEqual(height);
         }
-        // the writer stays on the screen
-        const w = (await page.getByTestId("gb-writer").boundingBox())!;
-        expect(w.x + w.width).toBeLessThanOrEqual(width);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       }
     });
   }
 
-  test("390x844: the book about 92% wide, the heading, the tabs and the first field on the first screen, above the nav pill", async ({ page }) => {
+  test("390x844: one page at a time: the title page, then the writing page; large text, comfortable taps", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const route of ["/login/", "/signup/"]) {
-      await page.goto(route);
-      await page.locator("form[data-ready]").waitFor();
-      const pill = (await page.locator(".nav-pill").boundingBox())!;
-      const pages = (await page.locator(".gb-pages").boundingBox())!;
-      expect(pages.width / 390).toBeGreaterThan(0.88);
-      expect(pages.width / 390).toBeLessThan(0.95);
-      expect(pages.y).toBeGreaterThan(60);
-      const heading = page.getByRole("heading", { level: 1 });
-      const w = (await page.getByTestId("gb-writer").boundingBox())!;
-      expect((await heading.boundingBox())!.y).toBeGreaterThan(Math.max(pages.y + pages.height, w.y + w.height));
-      for (const part of [heading, page.getByTestId("tab-signup"), page.locator(".login-fields input").first()]) {
-        const box = (await part.boundingBox())!;
-        expect(box.y + box.height).toBeLessThanOrEqual(pill.y);
-      }
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await page.goto("/login/");
+    await page.locator("form[data-ready]").waitFor({ state: "attached" });
+    await opened(page);
+    const pill = (await page.locator(".nav-pill").boundingBox())!;
+    await expect(page.getByTestId("guestbook-left")).toBeVisible();
+    await expect(page.getByTestId("guestbook-page")).toBeHidden();
+    for (const part of [page.getByRole("heading", { level: 1 }), page.getByTestId("tab-signup"), page.getByTestId("gb-to-writing")]) {
+      const box = (await part.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(pill.y);
     }
+    for (const tap of [page.getByTestId("tab-signup"), page.getByTestId("gb-to-writing")]) expect((await tap.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const stage = (await book(page).boundingBox())!;
+    expect(stage.width / 390).toBeGreaterThan(0.88);
+    await page.getByTestId("gb-to-writing").click();
+    await expect(page.getByTestId("guestbook-page")).toBeVisible();
+    await expect(page.getByTestId("guestbook-left")).toBeHidden();
+    await expect(page.getByLabel("Email")).toBeFocused();
+    expect(parseFloat(await page.getByLabel("Email").evaluate((el) => getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(24);
+    for (const part of [page.getByLabel("Email"), page.getByLabel("Password"), page.getByTestId("login-submit"), page.getByTestId("gb-back")]) expect((await part.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.getByTestId("gb-back").click();
+    await expect(page.getByTestId("guestbook-left")).toBeVisible();
+    // a tab turns to the writing page in that mode
+    await page.getByTestId("tab-signup").click();
+    await expect(page.getByLabel("Your name")).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
   test("390x844: at the end of the page the nav pill covers nothing", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/login/");
-    await page.locator("form[data-ready]").waitFor();
+    await page.locator("form[data-ready]").waitFor({ state: "attached" });
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.mouse.wheel(0, -40);
     await page.waitForTimeout(500);
@@ -357,7 +357,7 @@ test.describe("/login: Le Bon Guest Book", () => {
       const pill = document.querySelector(".nav-pill");
       if (!pill) return [];
       const p = pill.getBoundingClientRect();
-      return [...document.querySelectorAll("form button, form p, form label, footer a, footer p")]
+      return [...document.querySelectorAll("footer a, footer p")]
         .filter((el) => {
           const r = el.getBoundingClientRect();
           return r.width > 0 && r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top;
