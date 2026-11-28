@@ -37,7 +37,7 @@ test.describe("about: the good, taken literally", () => {
     expect(await page.locator('meta[name="description"]').getAttribute("content")).not.toMatch(/short for Lebanon/i);
     // only A1-A7, once each: no video, none of the old stills (the band's face outline is decoration)
     await expect(page.locator("main video")).toHaveCount(0);
-    const sources = await page.locator("main picture img").evaluateAll((imgs) => imgs.map((img) => (img.getAttribute("src") ?? "").match(/about-([a-z0-9]+)-\d+\.webp$/)?.[1]));
+    const sources = await page.locator("main picture img").evaluateAll((imgs) => imgs.map((img) => (img.getAttribute("src") ?? "").match(/about-([a-z0-9]+)-v2-\d+\.webp$/)?.[1]));
     expect(sources).toEqual(["brunch", "pour", "0730", "1000", "1230", "1500", "spread"]);
     expect(await page.locator(".aday-photo img").first().getAttribute("loading")).toBe("lazy");
   });

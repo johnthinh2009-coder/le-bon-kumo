@@ -14,6 +14,9 @@ import sharp from "sharp";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const src = (f) => path.join(root, "_reference", "r15", "about", f);
+// a new set of photos gets new file names: /img is served immutable, so returning visitors never keep
+// an old photo from their cache
+const VERSION = "v2";
 const NOTE = "AI image (Codex, round 15 v2), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json";
 
 export const ABOUT = [
@@ -36,11 +39,11 @@ export async function buildAbout(manifest) {
     const sizes = widths.filter((w) => w <= meta.width);
     for (const w of sizes) {
       const r = sharp(buffer).resize({ width: w, kernel: "lanczos3" }).sharpen({ sigma: 0.4 });
-      await r.clone().avif({ quality: 52, effort: 6 }).toFile(path.join(root, "public", "img", `${id}-${w}.avif`));
-      await r.clone().webp({ quality: 80, effort: 5 }).toFile(path.join(root, "public", "img", `${id}-${w}.webp`));
+      await r.clone().avif({ quality: 52, effort: 6 }).toFile(path.join(root, "public", "img", `${id}-${VERSION}-${w}.avif`));
+      await r.clone().webp({ quality: 80, effort: 5 }).toFile(path.join(root, "public", "img", `${id}-${VERSION}-${w}.webp`));
     }
     const top = sizes.at(-1);
-    manifest[id] = { file: `/img/${id}`, widths: sizes, width: top, height: Math.round((top * meta.height) / meta.width), alt, source: "ai-new", demo: true, note: NOTE };
+    manifest[id] = { file: `/img/${id}-${VERSION}`, widths: sizes, width: top, height: Math.round((top * meta.height) / meta.width), alt, source: "ai-new", demo: true, note: NOTE };
     process.stdout.write(`  ${id}  ${sizes.join("/")}  ${meta.width}x${meta.height}\n`);
   }
   return manifest;

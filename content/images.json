@@ -1390,7 +1390,7 @@
     "note": "Le Bon's own Instagram video; the sharpest frame of the shot, cropped and given the site's cinematic grade"
   },
   "about-brunch": {
-    "file": "/img/about-brunch",
+    "file": "/img/about-brunch-v2",
     "widths": [
       640,
       960,
@@ -1405,7 +1405,7 @@
     "note": "AI image (Codex, round 15 v2), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
   },
   "about-pour": {
-    "file": "/img/about-pour",
+    "file": "/img/about-pour-v2",
     "widths": [
       400,
       640,
@@ -1419,7 +1419,7 @@
     "note": "AI image (Codex, round 15 v2), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
   },
   "about-0730": {
-    "file": "/img/about-0730",
+    "file": "/img/about-0730-v2",
     "widths": [
       400,
       640,
@@ -1434,7 +1434,7 @@
     "note": "AI image (Codex, round 15 v2), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
   },
   "about-1000": {
-    "file": "/img/about-1000",
+    "file": "/img/about-1000-v2",
     "widths": [
       640,
       960,
@@ -1448,7 +1448,7 @@
     "note": "AI image (Codex, round 15 v2), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
   },
   "about-1230": {
-    "file": "/img/about-1230",
+    "file": "/img/about-1230-v2",
     "widths": [
       400,
       640,
@@ -1463,7 +1463,7 @@
     "note": "AI image (Codex, round 15 v2), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
   },
   "about-1500": {
-    "file": "/img/about-1500",
+    "file": "/img/about-1500-v2",
     "widths": [
       400,
       640,
@@ -1478,7 +1478,7 @@
     "note": "AI image (Codex, round 15 v2), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
   },
   "about-spread": {
-    "file": "/img/about-spread",
+    "file": "/img/about-spread-v2",
     "widths": [
       800,
       1200,
