@@ -1402,7 +1402,7 @@
     "alt": "A brunch table by the window: smashed avocado and labneh eggs on sourdough, and a flat white",
     "source": "ai-new",
     "demo": true,
-    "note": "AI image (Codex), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
+    "note": "AI image (Codex, round 15 v2), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
   },
   "about-pour": {
     "file": "/img/about-pour",
@@ -1413,10 +1413,10 @@
     ],
     "width": 900,
     "height": 1350,
-    "alt": "Espresso pouring from the portafilter into a white cup on the machine",
+    "alt": "Espresso pouring from the group head into a cup held under it",
     "source": "ai-new",
     "demo": true,
-    "note": "AI image (Codex), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
+    "note": "AI image (Codex, round 15 v2), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
   },
   "about-0730": {
     "file": "/img/about-0730",
@@ -1428,10 +1428,10 @@
     ],
     "width": 1024,
     "height": 1536,
-    "alt": "A latte with leaf art on the counter in the early sun, a croissant behind",
+    "alt": "A latte with leaf art on the counter in the morning light, the machine behind",
     "source": "ai-new",
     "demo": true,
-    "note": "AI image (Codex), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
+    "note": "AI image (Codex, round 15 v2), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
   },
   "about-1000": {
     "file": "/img/about-1000",
@@ -1445,7 +1445,7 @@
     "alt": "Chilli scrambled eggs and cherry tomatoes on sourdough, a hand reaching for the fork",
     "source": "ai-new",
     "demo": true,
-    "note": "AI image (Codex), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
+    "note": "AI image (Codex, round 15 v2), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
   },
   "about-1230": {
     "file": "/img/about-1230",
@@ -1457,10 +1457,10 @@
     ],
     "width": 1024,
     "height": 1536,
-    "alt": "The cabinet: ham and cheese croissants, banana bread and smoked salmon bagels",
+    "alt": "The front cabinet: croissants, banana bread and bagels behind the glass",
     "source": "ai-new",
     "demo": true,
-    "note": "AI image (Codex), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
+    "note": "AI image (Codex, round 15 v2), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
   },
   "about-1500": {
     "file": "/img/about-1500",
@@ -1472,10 +1472,10 @@
     ],
     "width": 1024,
     "height": 1536,
-    "alt": "An iced latte in a fluted glass with a striped straw, under a woven pendant",
+    "alt": "An iced latte in a fluted glass in the afternoon light, a woven pendant above",
     "source": "ai-new",
     "demo": true,
-    "note": "AI image (Codex), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
+    "note": "AI image (Codex, round 15 v2), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
   },
   "about-spread": {
     "file": "/img/about-spread",
@@ -1486,10 +1486,10 @@
     ],
     "width": 1536,
     "height": 512,
-    "alt": "A shared table from above: a croissant passed across, labneh eggs, fattoush, banana bread and two coffees",
+    "alt": "A shared table from above: a hand passing a croissant and banana bread, labneh eggs and fattoush",
     "source": "ai-new",
     "demo": true,
-    "note": "AI image (Codex), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
+    "note": "AI image (Codex, round 15 v2), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
   },
   "footer-v2-wide": {
     "file": "/img/footer-v2-wide",
