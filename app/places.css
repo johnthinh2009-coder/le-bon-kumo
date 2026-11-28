@@ -2,8 +2,8 @@
    Top to bottom, plain scrolling: no pinned, sticky or sideways sections. The opening (headline left,
    intro right) and an asymmetric photo row; Our story, centred; A day at Le Bon, four staggered photo
    cards; the statement and the shared table full-bleed; the navy band; Come say hello.
-   Photos A1-A7 (scripts/build-about.mjs). Decoration is rationed: four small scroll-linked line scenes
-   beside the headings, two handwritten notes, hairlines between sections. */
+   Photos A1-A7 (scripts/build-about.mjs). Decoration is rationed: the two lamp-lit scenes beside "Our
+   story", three ink ornaments that draw themselves once, two handwritten notes, hairlines. */
 
 /* ── shared editorial pieces ── */
 .about-label {
@@ -113,14 +113,42 @@
   clip-path: inset(0 0 0 0);
 }
 
-/* the line scenes beside the headings (components/AboutScene.tsx): the sprite's navy ink, scroll-linked.
-   They sit in the margins next to the headings, never over a photo or text; on narrower screens they
-   drop into the flow under (or above) the heading, scaled */
-.ascene {
+/* ink ornaments (components/AboutMotion.tsx): navy ink and one spot colour. Each draws itself once as
+   it enters the view: the ink's outline over 900ms, then the ink and the colour fade in */
+.aorn {
+  position: absolute;
   display: block;
   color: var(--color-ink);
-  overflow: hidden;
+  overflow: visible;
   pointer-events: none;
+}
+.aorn-ink {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 0.6;
+}
+.about[data-armed] .aorn .aorn-ink {
+  fill-opacity: 0;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.about[data-armed] .aorn .aorn-fill {
+  opacity: 0;
+}
+.about[data-armed] .aorn[data-shown] .aorn-ink {
+  fill-opacity: 1;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.9s ease-in-out, fill-opacity 0.4s 0.75s ease;
+}
+.about[data-armed] .aorn[data-shown] .aorn-fill {
+  opacity: 1;
+  transition: opacity 0.4s 0.85s ease;
+}
+/* below 768px the ornaments step aside */
+@media (max-width: 767px) {
+  .aorn {
+    display: none;
+  }
 }
 /* nothing on this page may widen it */
 .about {
@@ -208,47 +236,212 @@
   max-width: 640px;
   margin-top: 1.5rem;
 }
-/* the pendant, its light and a guest: above the label on narrow screens; in the left margin, beside the
-   centred headline, from 1200px */
-.ascene--light {
+/* the two "Our story" scenes (components/StoryScenes.tsx). Wide screens: one each side of the centred
+   heading and paragraph; narrower: the guest above the label, the barista under the paragraph, smaller.
+   State (on the svg): still (reduced motion / before the script), off (out of view), on (in view). */
+.sstory-row {
+  display: contents;
+}
+.sstory {
+  display: block;
   width: clamp(150px, 40vw, 200px);
-  aspect-ratio: 900 / 930;
+  color: var(--color-ink);
+  overflow: visible;
+  pointer-events: none;
+  --start: 0s;
+  --loop: 0s;
+  --steam: 0s;
+}
+.sstory--guest {
+  order: -1;
   margin-bottom: 0.75rem;
 }
+.sstory--barista {
+  order: 10;
+  margin-top: 1.5rem;
+  --start: 0.5s;
+}
 @media (min-width: 1200px) {
-  .ascene--light {
+  .sstory {
     position: absolute;
-    top: 0;
-    right: calc(50% + 400px);
-    width: clamp(170px, calc(50% - 450px), 250px);
+    top: 50%;
+    width: clamp(180px, calc(50% - 450px), 260px);
     margin: 0;
+    translate: 0 -50%;
   }
+  .sstory--guest {
+    right: calc(50% + 410px);
+  }
+  .sstory--barista {
+    left: calc(50% + 410px);
+  }
+}
+.sstory-cone {
+  opacity: 0.5;
+}
+.sstory-on {
+  opacity: 1;
+}
+.sstory-pose--b {
+  opacity: 0;
+}
+.sstory-steam path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+
+/* in view: the cord tugs (300ms), the bulb flickers on (400ms), the cone fades in from the top (500ms),
+   the figure fades and rises in (500ms); then the loops */
+.sstory[data-state="on"] .sstory-cord {
+  animation: ss-tug 0.3s ease-out calc(var(--start) + 0s) both;
+}
+.sstory[data-state="on"] .sstory-on {
+  animation: ss-flicker 0.4s linear calc(var(--start) + 0.3s) both;
+}
+.sstory[data-state="on"] .sstory-cone {
+  animation: ss-cone 0.5s ease-out calc(var(--start) + 0.7s) both;
+}
+.sstory[data-state="on"] .sstory-figure {
+  animation: ss-rise 0.5s ease-out calc(var(--start) + 1.2s) both;
+}
+.sstory--guest[data-state="on"] .sstory-pose--a {
+  animation: ss-pose-a 3.7s linear calc(var(--start) + 1.7s + var(--loop)) infinite;
+}
+.sstory--guest[data-state="on"] .sstory-pose--b {
+  animation: ss-pose-b 3.7s linear calc(var(--start) + 1.7s + var(--loop)) infinite;
+}
+.sstory--barista[data-state="on"] .sstory-pose--a {
+  animation: ss-pose-a 3.05s linear calc(var(--start) + 1.7s + var(--loop)) infinite;
+}
+.sstory--barista[data-state="on"] .sstory-pose--b {
+  animation: ss-pose-b 3.05s linear calc(var(--start) + 1.7s + var(--loop)) infinite;
+}
+.sstory[data-state="on"] .sstory-steam path {
+  animation: ss-steam 4s ease-in-out calc(var(--start) + 1.7s + var(--steam) + var(--i) * 0.45s) infinite;
+}
+.sstory-steam--wand path {
+  animation-duration: 3.4s !important;
+}
+@keyframes ss-tug {
+  40% {
+    transform: translateY(110px);
+  }
+  75% {
+    transform: translateY(-14px);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes ss-flicker {
+  0%,
+  30%,
+  60% {
+    opacity: 0;
+  }
+  15%,
+  45%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes ss-cone {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 0.5;
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes ss-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* the two poses swap with a short cross-fade (about 250ms) and hold in between */
+@keyframes ss-pose-a {
+  0%,
+  43%,
+  93%,
+  100% {
+    opacity: 1;
+  }
+  50%,
+  86% {
+    opacity: 0;
+  }
+}
+@keyframes ss-pose-b {
+  0%,
+  43%,
+  93%,
+  100% {
+    opacity: 0;
+  }
+  50%,
+  86% {
+    opacity: 1;
+  }
+}
+@keyframes ss-steam {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  55% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+/* out of view: the light goes off and the figure fades */
+.sstory[data-state="off"] .sstory-on,
+.sstory[data-state="off"] .sstory-figure {
+  animation: ss-out 0.4s ease-in both;
+}
+.sstory[data-state="off"] .sstory-cone {
+  animation: ss-cone-out 0.4s ease-in both;
+}
+@keyframes ss-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes ss-cone-out {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 0;
+  }
+}
+/* still: the final lit state */
+.sstory[data-state="still"] .sstory-steam path {
+  stroke-dashoffset: 0;
+  opacity: 0.85;
 }
 
 /* ── 3. a day at Le Bon: four photo cards in a staggered row ── */
 .aday {
   padding-block: clamp(3.5rem, 8vw, 6.5rem);
 }
-/* the counter, the cup and S1: under the short line beside the headline. The two glasses: beside the
-   headline's last line (under it on phones) */
-.ascene--pour,
-.ascene--cheers {
-  aspect-ratio: 900 / 700;
-  margin-top: 0.75rem;
-  width: 170px;
-}
-.ascene--pour {
-  width: clamp(170px, 14vw, 215px);
-  aspect-ratio: 980 / 700;
-}
-@media (min-width: 768px) {
-  .ascene--cheers {
-    position: absolute;
-    left: calc(100% + 0.3em);
-    bottom: 0.05em;
-    margin: 0;
-    width: clamp(140px, 12vw, 190px);
-  }
+.aorn--cup {
+  left: calc(100% + 0.3em);
+  bottom: 0.12em;
+  width: clamp(84px, 8vw, 112px);
 }
 @media (min-width: 768px) {
   .aday .about-h2,
@@ -349,15 +542,21 @@
 .astate {
   padding-top: clamp(3.5rem, 8vw, 6.5rem);
 }
-/* S1 brings the plate to the table: in its own row under the headline, before the photo */
-.ascene--brunch {
-  width: clamp(230px, 24vw, 330px);
-  aspect-ratio: 1350 / 700;
-  margin-top: clamp(1.25rem, 2.5vw, 2rem);
+/* the plate sits under the headline, in the space before the photo */
+.aorn--plate {
+  left: 0.05em;
+  top: calc(100% + 0.4em);
+  width: clamp(104px, 9vw, 128px);
+}
+/* until the headline and the paragraph sit side by side, the paragraph is right under it: no plate */
+@media (max-width: 899px) {
+  .aorn--plate {
+    display: none;
+  }
 }
 .astate-photo {
   height: clamp(240px, 56vh, 620px);
-  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+  margin-top: clamp(2.5rem, 6vw, 4.5rem);
   border-radius: 0;
   background: #1d3550;
 }
@@ -416,6 +615,11 @@
 }
 .ahello .about-split {
   margin-top: 0;
+}
+.aorn--glass {
+  left: calc(100% + 0.25em);
+  bottom: 0.1em;
+  width: clamp(44px, 4vw, 58px);
 }
 .ahello-address {
   font-style: normal;

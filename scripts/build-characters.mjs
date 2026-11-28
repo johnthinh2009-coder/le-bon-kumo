@@ -17,7 +17,8 @@
  *     ivory #F7F3EA (grown by a pixel and a half, so they sit under the ink with no seam)
  *   - the ink: one evenodd path, fill="currentColor"
  * All go in one sprite of <symbol>s (public/book/sprite.svg); each one's ink box is printed (the About
- * page's line scenes, components/AboutScene.tsx, and the /login guest book are laid out from them).
+ * page's "Our story" row, components/StoryScenes.tsx, is laid out from them). Three drawings are also
+ * written to content/ornaments.json, cropped to their ink (the About page's static ornaments).
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -28,6 +29,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const R7 = path.join(root, "_reference", "book-characters");
 const V3 = path.join(root, "_reference", "book-v3");
 const R15 = path.join(root, "_reference", "r15", "login");
+const R16 = path.join(root, "_reference", "r16", "about");
 const MIN_AREA = 16; // specks smaller than 4x4px are dropped
 const TOLERANCE = 1.1; // Douglas-Peucker, px
 
@@ -58,7 +60,11 @@ const SOURCES = [
   v3("ctx-street"),
   v3("ctx-garden"),
   ...["S1-write-stand", "S1-write-pause", "S1-turn-page", "hand-pen"].map((id) => ({ id, file: path.join(R15, `${id}.png`) })),
+  // round 16, the About "Our story" row: a guest sipping, the barista pouring, the counter, the pendant off / lit
+  ...["P2-sip-up", "P2-sip-down", "S1-pour-a", "S1-pour-b", "prop-counter-machine", "prop-pendant-straight", "prop-pendant-on"].map((id) => ({ id, file: path.join(R16, `${id}.png`) })),
 ];
+/** drawn inline on the About page (the three static ornaments beside the headings) */
+const ORNAMENTS = ["prop-cup-blue", "prop-plate-food", "prop-glass"];
 
 /** every pixel: 0 paper, 1 ink, 2.. a spot colour (the nearest of the palette) */
 async function classify({ file, keep, erase }) {
@@ -309,6 +315,7 @@ async function vectorise(source) {
 }
 
 const symbols = [];
+const ornaments = {};
 let biggest = 0;
 for (const source of SOURCES) {
   const { W, H, box, build } = await vectorise(source);
@@ -320,9 +327,15 @@ for (const source of SOURCES) {
     `<path fill="currentColor" fill-rule="evenodd" d="${ink}"/></symbol>`;
   biggest = Math.max(biggest, sym.length);
   symbols.push(sym);
+  if (ORNAMENTS.includes(source.id)) {
+    const pad = 4;
+    const cropped = build(box.x0 - pad, box.y0 - pad);
+    ornaments[source.id] = { width: box.x1 - box.x0 + pad * 2, height: box.y1 - box.y0 + pad * 2, ink: cropped.ink, fills: cropped.fills };
+  }
   process.stdout.write(`  ${source.id.padEnd(24)} ${String(W).padStart(4)}x${H}  ${(sym.length / 1024).toFixed(1).padStart(5)} KB  box ${box.x0},${box.y0} - ${box.x1},${box.y1}${fills.length ? "  " + fills.map((f) => f.color).join(" ") : ""}\n`);
 }
 await mkdir(path.join(root, "public", "book"), { recursive: true });
 const sprite = `<svg xmlns="http://www.w3.org/2000/svg">${symbols.join("")}</svg>\n`;
 await writeFile(path.join(root, "public", "book", "sprite.svg"), sprite);
-console.log(`sprite.svg ${(sprite.length / 1024).toFixed(0)} KB, ${symbols.length} symbols, largest ${(biggest / 1024).toFixed(1)} KB`);
+await writeFile(path.join(root, "content", "ornaments.json"), JSON.stringify(ornaments, null, 2) + "\n");
+console.log(`sprite.svg ${(sprite.length / 1024).toFixed(0)} KB, ${symbols.length} symbols, largest ${(biggest / 1024).toFixed(1)} KB; ornaments.json ${Object.keys(ornaments).length}`);
