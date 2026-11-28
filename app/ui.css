@@ -128,9 +128,10 @@
   html[data-order-bar] .nav-pill {
     bottom: calc(86px + env(safe-area-inset-bottom));
   }
-  /* room at the very bottom of every page for the pill */
+  /* room at the very bottom of every page for the pill (it comes back as soon as the page moves up, so the
+     demo note, the last line, stays clear of it then too) */
   .lfooter {
-    padding-bottom: 76px;
+    padding-bottom: 124px;
   }
 }
 @media (max-width: 359px) {

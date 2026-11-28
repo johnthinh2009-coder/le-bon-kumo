@@ -759,14 +759,15 @@
 .reveal-pending [data-fade] {
   opacity: 0;
 }
-/* the shopfront illustration at the very bottom (components/FooterStorefront.tsx): the client's own
-   drawing (footer-final-v2.png), cropped only, as a short band. Desktop: 260-300px tall and at most 1000px
-   wide (wider, a band this short could only hold the wall sign), covered from the top (the sky is already
-   cropped off, so the ground goes): the wall logo, the fascia, the door and the umbrellas; on the
-   drawing's own sky colour. Phones: its own crop, 200px tall: the same four. The heights are fixed, so
-   nothing shifts as it loads. */
+/* the shopfront illustration (components/FooterStorefront.tsx), between the link columns and the copyright
+   row: the client's own drawing (footer-final-v2.png), cropped only, as a short full-bleed band on the
+   footer's own light blue (no card, no corners). ~280px on desktop (260-320), 200px on phones; covered from
+   the top, so the sky goes first, then the ground: on desktop the wall logo and the fascia whole and the top
+   of the shopfront (a band this short and this wide holds about 340 of the drawing's rows); phones, with
+   their own crop, show the logo, the fascia, the door and the umbrellas. Never upscaled past 1.15x (1766px),
+   wider than that it is centred. Fixed heights: nothing shifts as it loads. */
 .lfooter-scenes {
-  background: #fdeee1;
+  margin-top: clamp(2.5rem, 4vw, 3.5rem);
 }
 .lfooter-scene {
   position: relative;
@@ -774,17 +775,8 @@
 }
 .lfooter-scene--wide {
   display: none;
-  max-width: 1000px;
-  height: clamp(260px, 26vw, 300px);
-  overflow: hidden;
-}
-@media (min-width: 1001px) {
-  .lfooter-scenes {
-    padding-top: 1.5rem;
-  }
-  .lfooter-scene--wide {
-    border-radius: 16px 16px 0 0;
-  }
+  max-width: 1766px;
+  height: clamp(260px, 22.3vw, 320px);
 }
 .lfooter-scene--phone {
   height: 200px;
@@ -807,14 +799,20 @@
   object-fit: cover;
   object-position: 50% 0;
 }
-/* the demo note: small, above the drawing */
+/* under the band: the copyright row, then the demo note */
+.lfooter-inner--bar {
+  padding-top: 0;
+}
+.lfooter-inner--bar .lfooter-bar {
+  margin-top: 0;
+  border-top: 0;
+}
+/* the demo note: small, at the very bottom */
 .lfooter-demo {
-  padding-block: 1.1rem 0.4rem;
+  padding-block: 0 1.25rem;
   font-size: 11px;
   line-height: 1.5;
   color: rgb(20 39 58 / 0.5);
-  background: #f9fbfd;
-  max-width: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .lfooter-art .sf-letters {

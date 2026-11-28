@@ -91,6 +91,14 @@ test.describe("home: Lumi Lane V1 structure", () => {
   test("footer illustration: the client's own drawing, cropped only (no overlays), never upscaled past 1.15x; phones get their own legible crop", async ({ page }) => {
     const alt = "Illustration of Le Bon Coffee House & Bar's shopfront in Dernancourt";
     for (const [w, key] of [[360, "phone"], [390, "phone"], [768, "wide"], [1024, "wide"], [1440, "wide"], [1920, "wide"], [2400, "wide"]] as const) {
+      // the order: the link columns, the band, the copyright row, the demo note at the very bottom
+      if (w === 1440) {
+        await page.setViewportSize({ width: w, height: 900 });
+        await page.goto("/visit/");
+        const ys = await page.evaluate(() => [".lfooter-grid", "[data-testid=footer-band]", ".lfooter-bar", ".lfooter-demo"].map((sel) => document.querySelector(sel)!.getBoundingClientRect().top));
+        expect([...ys].sort((a, b) => a - b)).toEqual(ys);
+        expect(await page.getByTestId("footer").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(await page.locator(".lfooter-demo").evaluate((el) => getComputedStyle(el.parentElement!).backgroundColor));
+      }
       await page.setViewportSize({ width: w, height: 900 });
       await page.goto("/visit/");
       const scene = page.getByTestId(`footer-scene-${key}`);
@@ -110,12 +118,12 @@ test.describe("home: Lumi Lane V1 structure", () => {
         expect(box.height).toBeGreaterThanOrEqual(260);
         expect(box.height).toBeLessThanOrEqual(320);
         if (w === 1440) expect(Math.abs(box.height - 280)).toBeLessThanOrEqual(40);
-        // at most 1000px wide (enough rows for the sign, the fascia, the door and the umbrellas), centred
-        expect(box.width).toBeLessThanOrEqual(1000);
+        // full bleed (up to the 1.15x cap, 1766px, then centred), no card: square corners, no band colour of its own
+        expect(Math.round(box.width)).toBe(Math.min(w, 1766));
         expect(Math.abs(box.x + box.width / 2 - w / 2)).toBeLessThan(2);
-        // covered: never drawn past 1.15x
         expect(Math.max(box.width / 1536, box.height / 806)).toBeLessThanOrEqual(1.15 + 0.001);
-        expect(await page.getByTestId("footer-band").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(253, 238, 225)");
+        expect(await scene.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe("0px");
+        expect(await page.getByTestId("footer-band").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
       } else {
         expect(Math.round(box.height)).toBe(200);
         expect(Math.round(box.width)).toBe(w);
