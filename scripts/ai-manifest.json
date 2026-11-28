@@ -290,11 +290,18 @@
       ]
     }
   },
+  "book_round19": {
+    "_note": "Round 19 Book guests: Codex, from a written brief (CODEX-ROUND19-GUESTS.md), painted in the round-15 scenes' own style: 16 adults (P01-P16), each seated (three-quarter from behind, no chair), standing and queuing (side on, facing left), 900px tall, with rig.json (feet x, facing) and two scale checks on the bases. scripts/build-guests.mjs exports the poses the scenes use (public/book/guests/, content/book-guests.json): function, seated guests on the five near-row chairs and standing guests round the room; catering, a queue behind the customer. It also cuts the function base's tablecloth and near chairs into foreground layers and moves and splits the round-15 hand-over layer (both from book_round15's own paintings, nothing new drawn).",
+    "source": "Codex",
+    "folder": "_reference/guests-r19/",
+    "used": "P01-P05 seat, P06-P16 stand (function); P01, P03, P05, P07, P10, P12, P14, P16 queue (catering)",
+    "received": "2026-11-28"
+  },
   "book_round16": {
-    "_note": "Round 16 Book cast: Codex, from a written brief (CODEX-ROUND16-ASSETS.md part B), in the footer painting's style: G1-G6 guests drawn as parts on one 1024 canvas each (rig.json), with held props. Since round 18 they are used only as still figures: scripts/build-people.mjs stacks each figure's parts in their painted places (no joints move) and exports one picture per variant (public/book/people/, content/book-people.json), placed one per guest on the function and catering scenes. The round-16 rig animation, the S1/S2 staff and the scene props are no longer used.",
+    "_note": "Round 16 Book cast: Codex, from a written brief (CODEX-ROUND16-ASSETS.md part B), in the footer painting's style: G1-G6 guests drawn as parts on one 1024 canvas each (rig.json), with held props. Used as a rig (round 16), then as still figures (round 18). Retired in round 19 (replaced by book_round19): nothing from it is on the site.",
     "source": "Codex",
     "folder": "_reference/r16/book/cast/",
-    "used": "G1-G6: standing (with a wine glass, a cake plate, a box stack or nothing) and seated (with a wine glass)",
+    "used": "none (retired in round 19)",
     "received": "2026-11-28"
   },
   "about_round16": {

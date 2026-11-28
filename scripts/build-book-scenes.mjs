@@ -59,8 +59,10 @@ for (const scene of ["table", "function", "catering"]) {
   const layers = {};
   for (const file of files) {
     const id = file.replace(".png", "");
-    // round 18: the party's painted groups are replaced by one still figure per guest (build-people.mjs)
+    // the party's painted groups are replaced by one painted guest per guest (build-guests.mjs)
     if (scene === "function" && /^group-\d$/.test(id)) continue;
+    // round 19: the hand-over is moved and split by build-guests.mjs (so the queue fits behind the customer)
+    if (scene === "catering" && id === "handover") continue;
     const src = path.join(SRC, scene, file);
     const meta = await sharp(src).metadata();
     if (meta.width !== W || meta.height !== H) throw new Error(`${scene}/${file} is ${meta.width}x${meta.height}, not ${W}x${H}`);

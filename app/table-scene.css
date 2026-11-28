@@ -181,7 +181,7 @@
 @keyframes ps-handover {
   to {
     opacity: 0;
-    translate: 3% 0;
+    translate: 0.6vw 0;
   }
 }
 
@@ -195,23 +195,48 @@
   color: #1d3550;
 }
 
-/* one person per guest (components/BookPeople.tsx): the figures fade and rise in like the layers; the back
-   row is smaller and paler; the guests at the window are seen only through its panes */
+/* one painted guest per guest (components/BookGuests.tsx): in, a fade, an 8px rise and a tiny settle
+   (280ms, transform and opacity only); out, the same in reverse (200ms) */
+.pscene-person {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.2s ease-in,
+    transform 0.2s ease-in;
+}
+.pscene-person[data-on] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.28s ease-out,
+    transform 0.28s cubic-bezier(0.3, 1.45, 0.55, 1);
+}
 .pscene-person picture,
 .pscene-person img {
   display: block;
   width: 100%;
   height: 100%;
 }
-.pscene-person[data-back][data-on] {
-  opacity: 0.7;
-}
-.pscene-window {
+/* past the queue's places: how many more, small, on the painting */
+.pscene-more {
   position: absolute;
-  inset: 0;
-  clip-path: polygon(54.2% 24.5%, 76.4% 24.5%, 76.4% 67.9%, 77.3% 67.9%, 77.3% 24.5%, 97% 24.5%, 97% 67.9%, 54.2% 67.9%);
-  pointer-events: none;
+  right: 0.8rem;
+  bottom: 0.8rem;
+  z-index: 2001;
+  margin: 0;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.86);
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 100, "opsz" 48, "WONK" 0;
+  font-weight: 500;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
 }
+
 /* a click past a limit: one small shake */
 .pscene[data-bump="a"] .pscene-stage {
   animation: ps-bump-a 0.35s ease-in-out, ps-drift 14s ease-in-out 0.35s infinite;
@@ -263,7 +288,9 @@
   .pscene[data-done] .pscene-layer {
     animation: none !important;
   }
-  .pscene-layer:not(.pscene-base) {
+  .pscene-layer:not(.pscene-base),
+  .pscene-person,
+  .pscene-person[data-on] {
     transition: none;
   }
   .pscene-light {

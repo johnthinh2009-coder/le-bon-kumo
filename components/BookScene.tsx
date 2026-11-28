@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import data from "@/content/book-scenes.json";
-import { CATERING_BACK, CATERING_SLOTS, Crowd, FUNCTION_BACK, FUNCTION_SLOTS, isFar } from "@/components/BookPeople";
+import { Cut, DELIVERY_QUEUE, FUNCTION_GUESTS, Guests, QUEUE } from "@/components/BookGuests";
 
 /**
  * The Book page's scenes: one painting per tab, in the footer illustration's style (Codex, round 15;
@@ -8,11 +8,11 @@ import { CATERING_BACK, CATERING_SLOTS, Crowd, FUNCTION_BACK, FUNCTION_SLOTS, is
  * Every click adds or removes exactly one person: the new one fades in with an 8px rise (400ms), the last
  * one fades out.
  *  - table (1-8 guests): the café corner; the painted guest-1 … guest-n, seated in order; the steam.
- *  - function (9-40): the party room; one still figure per guest (components/BookPeople.tsx: 20 places
- *    round the table, then a smaller, paler back row); a birthday brings the cake, any other occasion the
- *    painted guest raising a toast (one of the guests).
- *  - catering (10+): the prep counter; a platter per 10 people (1-4), the box stacks as before; one figure
- *    per guest gathering on the pavement outside the window (to 40); delivery shows the van (Le Bon's
+ *  - function (9-40): the party room; one painted guest per guest (components/BookGuests.tsx: the near
+ *    chairs first, then standing round the room), to as many places as the room has, then the caption alone
+ *    counts; a birthday brings the cake, any other occasion the painted guest raising a toast (one of them).
+ *  - catering (10+): the prep counter; a platter per 10 people (1-4), the box stacks as before; the guests
+ *    queue behind the customer taking the boxes (8 at most, then "+N more"); delivery shows the van (Le Bon's
  *    emblem in its blank logo circle), pick-up the hand-over at the counter; the barista is always there.
  * Gently alive (CSS loops, seamless): the pendants sway, the steam drifts, a cream light breathes, the
  * painted guests breathe, the stage drifts ±6px. A click past a limit gives the scene one small shake.
@@ -101,6 +101,7 @@ export function BookScene({
 }) {
   let layers: ReactNode;
   let shown = 0;
+  let more = 0;
   if (kind === "table") {
     shown = Math.max(1, Math.min(8, count));
     // the nearest guests (1, 2) are drawn last, over the ones further down the table
@@ -115,24 +116,30 @@ export function BookScene({
       </>
     );
   } else if (kind === "function") {
-    // one person per guest: the guest giving the toast (any occasion but a birthday) is one of them
-    shown = Math.min(40, count);
+    // one person per guest: the guest giving the toast (any occasion but a birthday) is one of them; past the
+    // room's places the scene stays full and the caption counts the rest
     const birthday = /birthday/i.test(occasion);
+    const crowd = Math.max(0, Math.min(FUNCTION_GUESTS.length, count - (birthday ? 0 : 1)));
+    shown = crowd + (birthday ? 0 : 1);
     layers = (
       <>
-        <Crowd n={shown - (birthday ? 0 : 1)} slots={FUNCTION_SLOTS} back={FUNCTION_BACK} />
-        {/* (depth: whoever is behind the table is under the cake, the front rows over it) */}
+        <Guests n={crowd} places={FUNCTION_GUESTS} />
+        {/* the painting's own foreground, over whoever is behind it: the tablecloth, then the near chairs */}
+        <Cut id="function-fg-table" z={1150} />
+        <Cut id="function-fg-chairs" z={1230} />
         <Paint scene="function" id="toast" on={!birthday} className="pscene-moment" person={!birthday} style={{ zIndex: 990 }} />
         <Paint scene="function" id="cake" on={birthday} className="pscene-moment" style={{ zIndex: 1100 }} />
       </>
     );
   } else {
-    // a platter for every 10 people (1-4 drawn), the boxes stacked as before; one person per guest, gathered
-    // on the pavement outside the window to collect the order
-    shown = Math.min(40, count);
+    // a platter for every 10 people (1-4 drawn), the boxes stacked as before; the guests queue behind the
+    // customer taking the boxes (with no customer, for a delivery, the line starts at the counter)
     const platters = Math.max(1, Math.min(4, Math.ceil(count / 10)));
     const delivery = method === "delivery";
     const stacks = boxesFor(count);
+    const queue = delivery ? DELIVERY_QUEUE : QUEUE;
+    shown = Math.min(queue.length, count);
+    more = Math.max(0, count - queue.length);
     layers = (
       <>
         <Paint scene="catering" id="van" on={delivery} className="pscene-van" style={{ zIndex: 2 }}>
@@ -140,20 +147,16 @@ export function BookScene({
           <span className="pscene-van-logo mark mark-emblem" data-testid="van-logo" />
         </Paint>
         <Paint scene="catering" id="staff" className="pscene-breathe" style={{ ...breathe(1), zIndex: 4 }} />
-        {/* the guests outside, seen through the window: the far rows behind the van, the pavement in front */}
-        <div className="pscene-window" style={{ zIndex: 1 }}>
-          <Crowd n={shown} slots={CATERING_SLOTS} back={CATERING_BACK} only={isFar} />
-        </div>
-        <div className="pscene-window" style={{ zIndex: 3 }}>
-          <Crowd n={shown} slots={CATERING_SLOTS} back={CATERING_BACK} only={(slot) => !isFar(slot)} />
-        </div>
+        {/* the hand-over (two halves, so they stay still together): the barista behind the platters, the customer in front of them and of the queue */}
+        <Cut id="catering-handover-staff" on={!delivery} z={5} className="pscene-handover" />
         {[1, 2, 3, 4].map((n) => (
-          <Paint key={n} scene="catering" id={`board-${n}`} on={n <= platters} style={{ zIndex: 4 }} />
+          <Paint key={n} scene="catering" id={`board-${n}`} on={n <= platters} style={{ zIndex: 6 }} />
         ))}
         {[1, 2, 3].map((n) => (
-          <Paint key={n} scene="catering" id={`boxes-${n}`} on={n <= stacks} style={{ zIndex: 4 }} />
+          <Paint key={n} scene="catering" id={`boxes-${n}`} on={n <= stacks} style={{ zIndex: 6 }} />
         ))}
-        <Paint scene="catering" id="handover" on={!delivery} className="pscene-handover pscene-breathe" style={{ ...breathe(2), zIndex: 4 }} />
+        <Guests key={method} n={shown} places={queue} />
+        <Cut id="catering-handover-guest" on={!delivery} z={61} className="pscene-handover" />
       </>
     );
   }
@@ -164,6 +167,11 @@ export function BookScene({
         {layers}
         <div className="pscene-light" />
       </div>
+      {more > 0 && (
+        <p className="pscene-more" data-testid="scene-more">
+          +{more} more
+        </p>
+      )}
       {caption && (
         <figcaption className="pscene-caption" aria-hidden="true" data-testid="scene-caption">
           {caption}

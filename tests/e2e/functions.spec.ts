@@ -40,45 +40,52 @@ test.describe("/book: Table · Function · Catering", () => {
     await expect(page.getByTestId("menu-functions")).toHaveAttribute("href", "/book/?type=function");
   });
 
-  test("function: 9-40 guests, one person per guest (one per click, a paler back row past the places round the table); under 9 a table, over 40 a call; packages are priced from the menu", async ({ page }) => {
+  test("function: 9-40 guests, one painted guest per guest (one per click, the last added goes first) up to the room's places, then the caption counts; under 9 a table, over 40 a call; packages are priced from the menu", async ({ page }) => {
     await page.goto("/book/?type=function");
     await ready(page, "function");
     const scene = page.getByTestId("function-scene");
     const people = () => scene.locator("[data-person]").count();
+    // a birthday by default (the cake, not a person): 16 places round the room
+    const fit = (n: number) => Math.min(n, 16);
     await expect(scene.locator('[data-layer="base"] img')).toHaveCount(1);
     await expect(page.getByTestId("people-value")).toHaveText("20 guests");
     await expect(page.getByTestId("scene-caption")).toHaveText("20 guests");
-    await expect.poll(people).toBe(20);
+    await expect.poll(people).toBe(fit(20));
     for (let i = 0; i < 11; i++) await page.getByTestId("people-minus").click();
     await expect(page.getByTestId("people-value")).toHaveText("9 guests");
     await expect(page.getByTestId("scene-caption")).toHaveText("9 guests");
     await expect.poll(people).toBe(9);
+    // the near-row chairs fill first; nobody sits on the far side of the table
+    await expect(scene.locator('[data-person][data-pose="seat"]')).toHaveCount(5);
     // below 9: the stepper stops and suggests a table
     await page.getByTestId("people-minus").click();
     await expect(page.getByTestId("people-value")).toHaveText("9 guests");
     await expect(page.getByTestId("suggest-table")).toContainText("Fewer than 9? Book a table");
-    // every click: exactly one more, or one fewer
-    for (let n = 10; n <= 24; n++) {
+    // every click: exactly one more (the next place), or one fewer (the last one added)
+    for (let n = 10; n <= 20; n++) {
       await page.getByTestId("people-plus").click();
       await expect(page.getByTestId("scene-caption")).toHaveText(`${n} guests`);
-      await expect.poll(people).toBe(n);
+      await expect.poll(people).toBe(fit(n));
+      expect(await scene.locator("[data-person]").last().getAttribute("data-slot")).toBe(String(fit(n) - 1));
     }
-    for (let n = 23; n >= 18; n--) {
+    for (let n = 19; n >= 12; n--) {
       await page.getByTestId("people-minus").click();
-      await expect.poll(people).toBe(n);
+      await expect.poll(people).toBe(fit(n));
+      expect(await scene.locator("[data-person]").last().getAttribute("data-slot")).toBe(String(fit(n) - 1));
     }
-    // past the places round the table, the back row: smaller and paler
-    for (let i = 0; i < 4; i++) await page.getByTestId("people-plus").click();
-    await expect.poll(people).toBe(22);
-    expect(await scene.locator("[data-person][data-back]").count()).toBeGreaterThan(0);
-    await expect.poll(() => scene.locator("[data-person][data-back]").first().evaluate((el) => getComputedStyle(el).opacity)).toBe("0.7");
-    for (let i = 0; i < 12; i++) await page.getByTestId("people-plus").click();
+    for (let i = 0; i < 8; i++) await page.getByTestId("people-plus").click();
+    await expect.poll(people).toBe(16);
+    // sixteen different people
+    const who = await scene.locator("[data-person]").evaluateAll((els) => els.map((el) => el.getAttribute("data-who")));
+    expect(new Set(who).size).toBe(16);
+    for (let i = 0; i < 14; i++) await page.getByTestId("people-plus").click();
     // above 40: the stepper stops; talk to us (the venue's phone from business.json)
     for (let i = 0; i < 8; i++) await page.getByTestId("people-plus").click();
     await expect(page.getByTestId("people-value")).toHaveText("40 guests");
     await expect(page.getByTestId("suggest-call")).toContainText("Over 40? Talk to us");
     await expect(page.getByTestId("suggest-call-link")).toHaveAttribute("href", /^tel:\+61451111440$/);
-    await expect.poll(people).toBe(40);
+    await expect(page.getByTestId("scene-caption")).toHaveText("40 guests");
+    await expect.poll(people).toBe(16);
     // and a click past the limit gives the scene one small shake
     await expect(scene).toHaveAttribute("data-bump", /^[ab]$/);
     expect(await scene.locator(".pscene-stage").evaluate((el) => getComputedStyle(el).animationName)).toMatch(/ps-bump-[ab]/);
@@ -101,8 +108,8 @@ test.describe("/book: Table · Function · Catering", () => {
     await page.getByTestId("token-occasion").selectOption("work event");
     await expect(scene.locator('[data-layer="toast"]')).toHaveAttribute("data-on", "true");
     await expect(scene.locator('[data-layer="cake"]')).not.toHaveAttribute("data-on", "true");
-    // still one person per guest: the toast is given by one of the 20
-    await expect.poll(() => scene.locator("[data-person]").count()).toBe(20);
+    // the toast is given by one of the party: 16 places round the room, and the toast
+    await expect.poll(() => scene.locator("[data-person]").count()).toBe(17);
     await expect(scene.locator('[data-layer="toast"]')).toHaveAttribute("data-person", "true");
     await page.getByTestId("token-date").click();
     await page.locator('[data-day="2026-11-29"]').click();
@@ -156,7 +163,7 @@ test.describe("/book: Table · Function · Catering", () => {
     await expect(page.getByTestId("my-booking")).toContainText("Baby shower for 20 guests");
   });
 
-  test("catering: one guest per person gathering outside (one per click, to 40), a platter per 10 people, the box stacks; delivery is the van, pick-up the hand-over; on submit the van drives off", async ({ page }) => {
+  test("catering: the guests queue behind the customer taking the boxes (one per click, 8 at most, then +N more), a platter per 10 people, the box stacks; delivery is the van, pick-up the hand-over; on submit the van drives off", async ({ page }) => {
     await page.clock.setFixedTime(THURSDAY_1015);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/book/?type=catering");
@@ -166,18 +173,22 @@ test.describe("/book: Table · Function · Catering", () => {
     await expect(scene.locator('[data-layer="base"] img')).toHaveCount(1);
     await expect(scene.locator('[data-layer="staff"]')).toHaveAttribute("data-on", "true");
     const people = () => scene.locator("[data-person]").count();
-    // 20 people: 20 guests outside, two platters
-    await expect.poll(people).toBe(20);
+    const more = page.getByTestId("scene-more");
+    // 20 people: the queue is full (8), the rest counted, two platters
+    await expect.poll(people).toBe(8);
+    await expect(more).toHaveText("+12 more");
+    await expect(scene.locator('[data-person][data-pose="queue"]')).toHaveCount(8);
     await expect.poll(() => on("board-")).toBe(2);
     for (let n = 21; n <= 25; n++) {
       await page.getByTestId("people-plus").click();
       await expect(page.getByTestId("people-value")).toHaveText(`${n} people`);
-      await expect.poll(people).toBe(n);
+      await expect(more).toHaveText(`+${n - 8} more`);
+      await expect.poll(people).toBe(8);
     }
     await expect.poll(() => on("board-")).toBe(3);
     for (let n = 24; n >= 20; n--) {
       await page.getByTestId("people-minus").click();
-      await expect.poll(people).toBe(n);
+      await expect(more).toHaveText(`+${n - 8} more`);
     }
     await expect.poll(() => on("board-")).toBe(2);
     await expect.poll(() => on("boxes-")).toBe(1);
@@ -185,17 +196,25 @@ test.describe("/book: Table · Function · Catering", () => {
     await expect(page.getByTestId("people-value")).toHaveText("30 people");
     await expect.poll(() => on("boxes-")).toBe(2);
     await expect.poll(() => on("board-")).toBe(3);
-    // 40 at most are drawn
     for (let i = 0; i < 15; i++) await page.getByTestId("people-plus").click();
     await expect(page.getByTestId("people-value")).toHaveText("45 people");
-    await expect.poll(people).toBe(40);
+    await expect.poll(people).toBe(8);
+    await expect(more).toHaveText("+37 more");
     await expect.poll(() => on("board-")).toBe(4);
     for (let i = 0; i < 15; i++) await page.getByTestId("people-minus").click();
     for (let i = 0; i < 20; i++) await page.getByTestId("people-minus").click();
     await expect(page.getByTestId("people-value")).toHaveText("10 people");
     await expect(page.getByTestId("people-minus")).toBeDisabled(); // minimum 10
-    await expect.poll(people).toBe(10);
+    await expect.poll(people).toBe(8);
+    await expect(more).toHaveText("+2 more");
     await expect.poll(() => on("board-")).toBe(1);
+    // the queue: each one a step further back (to the right), a little higher and smaller
+    await expect.poll(() => scene.locator("[data-person]").last().evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+    const boxes = await scene.locator("[data-person]").evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.left, bottom: r.bottom })));
+    for (let i = 1; i < boxes.length; i++) {
+      expect(boxes[i].x).toBeGreaterThan(boxes[i - 1].x);
+      expect(boxes[i].bottom).toBeLessThan(boxes[i - 1].bottom);
+    }
     await page.getByTestId("platter-plus-sweets").click();
     await page.getByTestId("platter-plus-sweets").click();
     await expect(page.getByTestId("platter-note")).toContainText("platters chosen");
@@ -204,11 +223,14 @@ test.describe("/book: Table · Function · Catering", () => {
     await expect(page.getByTestId("platter-list")).toContainText("Sandwich & Bagel");
     await expect(page.getByTestId("platter-list")).toContainText("from $12.50 pp");
     // pick-up (the default): the hand-over at the counter; delivery: the van outside
-    await expect(scene.locator('[data-layer="handover"]')).toHaveAttribute("data-on", "true");
+    await expect(scene.locator('[data-layer="catering-handover-guest"]')).toHaveAttribute("data-on", "true");
+    await expect(scene.locator('[data-layer="catering-handover-staff"]')).toHaveAttribute("data-on", "true");
     await expect(scene.locator('[data-layer="van"]')).not.toHaveAttribute("data-on", "true");
     await page.getByTestId("token-method").selectOption("delivery");
     await expect(scene.locator('[data-layer="van"]')).toHaveAttribute("data-on", "true");
-    await expect(scene.locator('[data-layer="handover"]')).not.toHaveAttribute("data-on", "true");
+    await expect(scene.locator('[data-layer="catering-handover-guest"]')).not.toHaveAttribute("data-on", "true");
+    // no customer at the counter: the queue starts there, still 8
+    await expect.poll(people).toBe(8);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
     // submit: the van drives off to the right
     await page.getByTestId("token-date").click();
@@ -338,12 +360,12 @@ test.describe("/book: limits, suggestions and carry-over", () => {
     }
   });
 
-  test("every tab, at its most: no person crosses the scene's frame", async ({ page }) => {
+  test("every tab, at its most: no person crosses the scene's frame (the queue's last may)", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const inside = (id: string) =>
       page.getByTestId(id).evaluate((frame) => {
         const f = frame.getBoundingClientRect();
-        return [...frame.querySelectorAll<HTMLElement>("[data-person]")]
+        return [...frame.querySelectorAll<HTMLElement>('[data-person]:not([data-pose="queue"][data-slot="7"])')]
           .map((el) => el.getBoundingClientRect())
           .filter((r) => r.left < f.left - 0.5 || r.right > f.right + 0.5 || r.top < f.top - 0.5 || r.bottom > f.bottom + 0.5).length;
       });
@@ -359,12 +381,12 @@ test.describe("/book: limits, suggestions and carry-over", () => {
     await page.goto("/book/?type=function");
     await ready(page, "function");
     for (let i = 0; i < 20; i++) await page.getByTestId("people-plus").click();
-    await expect.poll(() => page.getByTestId("function-scene").locator("[data-person]").count()).toBe(40);
+    await expect.poll(() => page.getByTestId("function-scene").locator("[data-person]").count()).toBe(16);
     expect(await inside("function-scene")).toBe(0);
     await page.goto("/book/?type=catering");
     await ready(page, "catering");
     for (let i = 0; i < 20; i++) await page.getByTestId("people-plus").click();
-    await expect.poll(() => page.getByTestId("platter-scene").locator("[data-person]").count()).toBe(40);
+    await expect.poll(() => page.getByTestId("platter-scene").locator("[data-person]").count()).toBe(8);
     expect(await inside("platter-scene")).toBe(0);
   });
 

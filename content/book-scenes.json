@@ -400,23 +400,6 @@
           "h": 10.989
         }
       },
-      "handover": {
-        "file": "/book/scenes/catering-handover",
-        "widths": [
-          101,
-          201,
-          302,
-          402
-        ],
-        "width": 402,
-        "height": 631,
-        "box": {
-          "x": 74.756,
-          "y": 39.341,
-          "w": 25.146,
-          "h": 59.194
-        }
-      },
       "staff": {
         "file": "/book/scenes/catering-staff",
         "widths": [
