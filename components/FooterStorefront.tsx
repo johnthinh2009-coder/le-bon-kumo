@@ -1,28 +1,39 @@
 import { image } from "@/lib/content";
-import { Picture } from "@/components/Picture";
 
 const ALT = "Illustration of Le Bon Coffee House & Bar's shopfront in Dernancourt";
 
 /**
- * The footer illustration (scripts/build-footer.mjs): the client-approved drawing of Le Bon's
- * shopfront, with its real lettering and logo drawn in by the client. Nothing is overlaid, masked,
- * mirrored or extended; the site only crops it:
- *  - desktop: a short full-width band (260-300px tall, covered from the top): the wall logo and the fascia whole, the
- *    top of the shopfront. It is
- *    never upscaled more than 1.15x: wider than that it is capped and centred on the footer's light blue.
- *  - phones: its own crop, 200px tall: the wall logo, the fascia (legible), the door and the umbrellas.
- * Only the one that is shown is ever loaded (lazy, and the other is display: none); each box has a fixed
- * height, so nothing shifts as it loads.
+ * The footer illustration (scripts/build-footer.mjs): the client's drawing of Le Bon's shopfront, with its
+ * real lettering and logo drawn in by the client; nothing is laid over it.
+ *  - 768px and up: the 3:1 painting (the original untouched in the centre, the street continued each side),
+ *    full-bleed in a 3072:880 band, covered from the bottom: only empty sky comes off the top.
+ *  - phones: the original 3:2 painting, whole, at the full width.
+ * One <picture>: the browser loads only the one it shows (lazy); the band's ratio is set before it loads,
+ * so nothing shifts.
  */
 export function FooterStorefront() {
+  const wide = image("footer-wide");
+  const phone = image("footer-phone");
+  const srcSet = (img: typeof wide, ext: string) => img.widths.map((w) => `${img.file}-${w}.${ext} ${w}w`).join(", ");
   return (
     <div className="lfooter-scenes" data-testid="footer-band">
-      <div className="lfooter-scene lfooter-scene--wide" data-testid="footer-scene-wide">
-        <Picture image={image("footer-v2-wide")} sizes="(min-width: 1767px) 1766px, 100vw" alt={ALT} className="lfooter-scene-pic" imgClassName="lfooter-scene-img" />
-      </div>
-      <div className="lfooter-scene lfooter-scene--phone" data-testid="footer-scene-phone">
-        <Picture image={image("footer-v2-phone")} sizes="(max-width: 767px) 100vw, 1px" alt={ALT} className="lfooter-scene-pic" imgClassName="lfooter-scene-img" />
-      </div>
+      <picture className="lfooter-scene" data-testid="footer-scene">
+        <source media="(min-width: 768px)" type="image/avif" srcSet={srcSet(wide, "avif")} sizes="100vw" />
+        <source media="(min-width: 768px)" type="image/webp" srcSet={srcSet(wide, "webp")} sizes="100vw" />
+        <source type="image/avif" srcSet={srcSet(phone, "avif")} sizes="100vw" />
+        <source type="image/webp" srcSet={srcSet(phone, "webp")} sizes="100vw" />
+        <img
+          className="lfooter-scene-img"
+          src={`${phone.file}-${phone.widths.at(-1)}.webp`}
+          width={phone.width}
+          height={phone.height}
+          alt={ALT}
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          data-source={phone.source}
+        />
+      </picture>
     </div>
   );
 }

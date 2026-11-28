@@ -173,6 +173,13 @@
       "file": "_reference/footer-2d/footer-final-v2.png (1536x1024), lettering and logo drawn in by the client",
       "used": "public/img/footer-v2-wide-{800,1200,1536} (rows 179-985, ~1.91:1: sky and power lines cropped off) and footer-v2-phone-{390,780,900} (900x675 crop on the wall logo, fascia and door) via scripts/build-footer.mjs; cropped only: no overlays, masking, mirroring, stretching or extension",
       "supersedes": "footer-final (round 5)",
+      "received": "2026-11-28",
+      "retired": "its crops (footer-v2-wide-*, footer-v2-phone-*) are deleted: phones now show the whole painting (public/img/footer/footer-phone-*), wider screens footer-wide-3x1 (below)"
+    },
+    "footer-wide-3x1": {
+      "source": "Codex (AI), from a written brief (CODEX-FOOTER-WIDE.md)",
+      "file": "_reference/footer-2d/footer-wide-3x1.png (3072x1024): footer-final-v2.png pixel for pixel in the centre (x 768-2304), the street continued 768px each side (a neighbour's shopfront, trees, lamps, the fence and the kerb garden); no text, people or cars added",
+      "used": "public/img/footer/footer-wide-{1280,1920,2560,3072} via scripts/build-footer.mjs, from 768px wide, in a 3072:880 band covered from the bottom (only empty sky off the top)",
       "received": "2026-11-28"
     }
   },

@@ -769,35 +769,27 @@
 .lfooter-scenes {
   margin-top: clamp(2.5rem, 4vw, 3.5rem);
 }
+/* phones: the original 3:2 painting, whole; 768px and up: the 3:1 painting in a 3072:880 band, covered from
+   the bottom (only empty sky comes off the top). The ratio is set before the picture loads (no shift); it is
+   never upscaled past 1.15x (3532px), wider than that it is centred on the footer's light blue */
 .lfooter-scene {
-  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 3532px;
   margin-inline: auto;
-}
-.lfooter-scene--wide {
-  display: none;
-  max-width: 1766px;
-  height: clamp(260px, 22.3vw, 320px);
-}
-.lfooter-scene--phone {
-  height: 200px;
+  aspect-ratio: 3 / 2;
 }
 @media (min-width: 768px) {
-  .lfooter-scene--phone {
-    display: none;
-  }
-  .lfooter-scene--wide {
-    display: block;
+  .lfooter-scene {
+    aspect-ratio: 3072 / 880;
   }
 }
-.lfooter-scene-pic,
 .lfooter-scene-img {
   display: block;
   width: 100%;
   height: 100%;
-}
-.lfooter-scene-img {
   object-fit: cover;
-  object-position: 50% 0;
+  object-position: center bottom;
 }
 /* under the band: the copyright row, then the demo note */
 .lfooter-inner--bar {
