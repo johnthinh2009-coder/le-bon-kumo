@@ -291,12 +291,10 @@
     }
   },
   "book_round16": {
-    "_note": "Round 16 Book cast: Codex, from a written brief (CODEX-ROUND16-ASSETS.md part B), in the footer painting's style. Characters split into parts at the joints (each on its own 1024 canvas, with rig.json pivots), plus scene props on the round-15 canvases. Cropped and exported by scripts/build-cast.mjs (public/book/cast/, content/book-cast.json); only the sets and props the scenes use are exported. They replace the round-15 baked guests, groups, staff, hand-over and van layers.",
+    "_note": "Round 16 Book cast: Codex, from a written brief (CODEX-ROUND16-ASSETS.md part B), in the footer painting's style: G1-G6 guests drawn as parts on one 1024 canvas each (rig.json), with held props. Since round 18 they are used only as still figures: scripts/build-people.mjs stacks each figure's parts in their painted places (no joints move) and exports one picture per variant (public/book/people/, content/book-people.json), placed one per guest on the function and catering scenes. The round-16 rig animation, the S1/S2 staff and the scene props are no longer used.",
     "source": "Codex",
-    "folder": "_reference/r16/book/",
-    "cast": "G1-G6 guests (standing + seated sets), S1 barista and S2 chef/driver (standing sets)",
-    "props": "cup, wine-glass, plate-cake-slice, platter, box-stack (held); table chair-front-1..8, function cake-candles and dance-floor-spot, catering van-body-only and van-parked",
-    "not_used": "catering/door-open.png (delivered on the catering canvas only; arrivals walk in from the frame's edge instead)",
+    "folder": "_reference/r16/book/cast/",
+    "used": "G1-G6: standing (with a wine glass, a cake plate, a box stack or nothing) and seated (with a wine glass)",
     "received": "2026-11-28"
   },
   "about_round16": {

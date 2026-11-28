@@ -85,9 +85,12 @@ export function EnquiryForm({ kind }: { kind: EnquiryKind }) {
     return () => document.removeEventListener("keydown", onKey);
   }, [picker]);
 
+  // a click past the range gives the scene one small shake
+  const [bump, setBump] = useState(0);
   const step = (delta: number) => {
     const next = people + delta;
     // past the range the stepper stops, and says what fits instead (functions only; catering simply stops)
+    if (next < range.min || next > range.max) setBump((b) => b + 1);
     if (next < range.min) return setEdge(kind === "function" ? "under" : null);
     if (next > range.max) return setEdge(kind === "function" ? "over" : null);
     setEdge(null);
@@ -138,7 +141,7 @@ export function EnquiryForm({ kind }: { kind: EnquiryKind }) {
       count={sent ? sent.people : people}
       done={Boolean(sent)}
       occasion={occasion}
-      boards={platterTotal}
+      bump={bump}
       method={method}
       caption={kind === "function" ? `${sent ? sent.people : people} guests` : undefined}
       label={kind === "function" ? `A party of ${people} around a long table` : `We cook, you host: platters for ${people} people, from our kitchen to your place`}

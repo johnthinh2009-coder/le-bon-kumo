@@ -1,7 +1,6 @@
 /* ───────────────────────── /book: the painted scenes ─────────────────────────
    One painting per tab (components/BookScene.tsx), stacked from aligned layers on an aspect-locked stage.
-   The room is gently alive (CSS loops, transform and opacity only, seamless) and a cut-out cast lives in it
-   (one frame loop per scene). Reduced motion: still. */
+   Always gently alive: every loop is CSS, transform and opacity only, seamless. Reduced motion: still. */
 
 @media (min-width: 1024px) {
   .bk-grid {
@@ -112,10 +111,25 @@
     transform: translateY(-14%);
   }
 }
+/* each guest or group breathes, a little out of step with the others */
+.pscene-breathe img {
+  transform-origin: 50% 100%;
+  animation: ps-breathe var(--breath, 6s) ease-in-out var(--phase, 0s) infinite;
+}
+@keyframes ps-breathe {
+  0%,
+  100% {
+    transform: translateY(1px) scale(1);
+  }
+  50% {
+    transform: translateY(-1px) scale(1.003);
+  }
+}
 /* a soft cream light that comes and goes */
 .pscene-light {
   position: absolute;
   inset: 0;
+  z-index: 2000; /* over every layer, the people included */
   background: #fff3d6;
   opacity: 0;
   pointer-events: none;
@@ -127,92 +141,103 @@
   }
 }
 
-/* ── the living cast (components/Cast.tsx, components/BookCast.tsx) ──
-   An actor is the size of its character's 1024 canvas (half the stage's width): its frame loop writes one
-   transform on it (where, how big, which way) and one rotation on each joint. */
-.cast-layer,
-.cast-sub {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+/* on submit: the table's guests lift together; the cake or the glass pulses once; the van drives off,
+   or the hand-over completes */
+.pscene[data-done] .pscene-guest[data-on] {
+  animation: ps-lift 0.5s ease-out both;
 }
-.cast-actor {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 50%;
-  aspect-ratio: 1;
-  transform-origin: 0 0;
-  will-change: transform;
+@keyframes ps-lift {
+  to {
+    translate: 0 -2px;
+  }
 }
-.cast-set {
-  position: absolute;
-  inset: 0;
+.pscene[data-kind="function"] .pscene-guest[data-on] {
+  animation: none;
 }
-/* each part fills the character's canvas, its picture cropped into place; it pivots at its joint, and is
-   its own stacking context so a part painted under its parent sits under it */
-.cast-part {
-  position: absolute;
-  inset: 0;
-  isolation: isolate;
+.pscene[data-done] .pscene-moment[data-on] img {
+  transform-origin: 50% 100%;
+  animation: ps-pulse 0.7s ease-in-out 0.1s 1 both;
 }
-.cast-img {
-  position: absolute;
-  display: block;
-  max-width: none;
+@keyframes ps-pulse {
+  50% {
+    transform: scale(1.05);
+  }
 }
-.cast-prop {
-  transition: opacity 0.15s;
+.pscene[data-done] .pscene-van[data-on] {
+  animation: ps-drive 1.6s cubic-bezier(0.5, 0, 0.75, 0.4) 0.2s both;
 }
-.cast-sceneprop {
-  opacity: 1;
-  translate: none;
-}
-/* the cake: on the table (its candles flicker), or carried in */
-.cast-cake,
-.cast-carry {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 0.4s;
-}
-.cast-cake[data-on="true"],
-.cast-carry[data-on="true"] {
-  opacity: 1;
-}
-.cast-flames span {
-  position: absolute;
-  width: 0.45%;
-  aspect-ratio: 0.6;
-  border-radius: 50%;
-  background: #ffe6a3;
-  translate: -50% -100%;
-  animation: cast-flicker 0.5s ease-in-out infinite alternate;
-}
-@keyframes cast-flicker {
-  from {
-    opacity: 0.45;
-    scale: 0.8 0.9;
+@keyframes ps-drive {
+  70% {
+    opacity: 1;
   }
   to {
-    opacity: 1;
-    scale: 1;
+    opacity: 0;
+    translate: 105% 0;
   }
 }
-/* the van: driving, or parked (with its shadow) */
-.cast-van,
-.cast-van-parked {
+.pscene[data-done] .pscene-handover[data-on] {
+  animation: ps-handover 1.2s ease-in-out 0.3s both;
+}
+@keyframes ps-handover {
+  to {
+    opacity: 0;
+    translate: 3% 0;
+  }
+}
+
+/* the van's logo circle (its centre at 67.5% / 31% of the van layer, 70px across on the canvas) */
+.pscene-van-logo {
+  position: absolute;
+  left: 63.4%;
+  top: 19.3%;
+  width: 8.25%;
+  height: 23.3%;
+  color: #1d3550;
+}
+
+/* one person per guest (components/BookPeople.tsx): the figures fade and rise in like the layers; the back
+   row is smaller and paler; the guests at the window are seen only through its panes */
+.pscene-person picture,
+.pscene-person img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pscene-person[data-back][data-on] {
+  opacity: 0.7;
+}
+.pscene-window {
   position: absolute;
   inset: 0;
-  opacity: 0;
+  clip-path: polygon(54.2% 24.5%, 76.4% 24.5%, 76.4% 67.9%, 77.3% 67.9%, 77.3% 24.5%, 97% 24.5%, 97% 67.9%, 54.2% 67.9%);
+  pointer-events: none;
 }
-.cast-van[data-on="true"],
-.cast-van-parked[data-on="true"] {
-  opacity: 1;
+/* a click past a limit: one small shake */
+.pscene[data-bump="a"] .pscene-stage {
+  animation: ps-bump-a 0.35s ease-in-out, ps-drift 14s ease-in-out 0.35s infinite;
 }
-.cast-van-logo {
-  position: absolute;
-  color: #1d3550;
+.pscene[data-bump="b"] .pscene-stage {
+  animation: ps-bump-b 0.35s ease-in-out, ps-drift 14s ease-in-out 0.35s infinite;
+}
+@keyframes ps-bump-a {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+@keyframes ps-bump-b {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
 }
 
 /* the party's count: plain text on the floor */
@@ -229,25 +254,13 @@
   color: var(--color-ink);
 }
 
-/* phones: the same scene, about 260px tall (cropped a little at the sides), still alive */
-@media (max-width: 767px) {
-  .pscene {
-    aspect-ratio: auto;
-    height: 260px;
-  }
-  .pscene-stage {
-    inset: -1.6% auto;
-    left: 50%;
-    width: calc(260px * 1.032 * 2048 / 1365);
-    translate: -50% 0;
-  }
-}
+/* phones: the whole painting at the frame's width (nothing cut at the sides, so no figure is either) */
 
 @media (prefers-reduced-motion: reduce) {
   .pscene-stage,
   .pscene-layer img,
   .pscene-light,
-  .cast-flames span {
+  .pscene[data-done] .pscene-layer {
     animation: none !important;
   }
   .pscene-layer:not(.pscene-base) {

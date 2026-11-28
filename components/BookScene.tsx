@@ -1,27 +1,29 @@
 import type { CSSProperties, ReactNode } from "react";
 import data from "@/content/book-scenes.json";
-import { CateringCast, FunctionCast, TableCast } from "@/components/BookCast";
+import { CATERING_BACK, CATERING_SLOTS, Crowd, FUNCTION_BACK, FUNCTION_SLOTS, isFar } from "@/components/BookPeople";
 
 /**
- * The Book page's scenes: one painting per tab (Codex, round 15; scripts/build-book-scenes.mjs), stacked
- * from aligned layers on one aspect-locked stage (2048 x 1365), with a living cut-out cast over it (round 16,
- * components/BookCast.tsx):
- *  - table (1-8 guests): the café corner; the guests walk in and sit, idle, walk out; the steam over the cups.
- *  - function (9-40): the party room; 2-6 groups by the count (9-12: 2, 13-20: 3, 21-28: 4, 29-34: 5,
- *    35-40: 6); dancing, toasts, and for a birthday the cake carried in.
- *  - catering: the prep counter; the boards follow the platters (1-4), the box stacks the people (1-3);
- *    the chef works on; delivery: the van comes and goes; pick-up: guests collect their boxes.
- * The room itself is gently alive (CSS loops): the pendants sway, the steam drifts, a cream light breathes,
- * the stage drifts ±6px. Phones: the same scene, about 260px tall. Reduced motion: still.
+ * The Book page's scenes: one painting per tab, in the footer illustration's style (Codex, round 15;
+ * scripts/build-book-scenes.mjs), stacked from aligned layers on one aspect-locked stage (2048 x 1365).
+ * Every click adds or removes exactly one person: the new one fades in with an 8px rise (400ms), the last
+ * one fades out.
+ *  - table (1-8 guests): the café corner; the painted guest-1 … guest-n, seated in order; the steam.
+ *  - function (9-40): the party room; one still figure per guest (components/BookPeople.tsx: 20 places
+ *    round the table, then a smaller, paler back row); a birthday brings the cake, any other occasion the
+ *    painted guest raising a toast (one of the guests).
+ *  - catering (10+): the prep counter; a platter per 10 people (1-4), the box stacks as before; one figure
+ *    per guest gathering on the pavement outside the window (to 40); delivery shows the van (Le Bon's
+ *    emblem in its blank logo circle), pick-up the hand-over at the counter; the barista is always there.
+ * Gently alive (CSS loops, seamless): the pendants sway, the steam drifts, a cream light breathes, the
+ * painted guests breathe, the stage drifts ±6px. A click past a limit gives the scene one small shake.
+ * On submit: the table's guests lift 2px together; the cake or the glass pulses once; the van drives off
+ * (or the hand-over completes). Reduced motion: still, and no fades.
  */
 
 export type SceneKind = "table" | "function" | "catering";
 type Layer = { file: string; widths: number[]; width: number; height: number; box: { x: number; y: number; w: number; h: number } };
-// (the table also lists its seats, as boxes only: components/BookCast.tsx places the cast from them)
-const SCENES = data.scenes as unknown as Record<SceneKind, Record<string, Layer>>;
+const SCENES = data.scenes as Record<SceneKind, Record<string, Layer>>;
 
-/** how many function groups a party of `count` fills */
-export const groupsFor = (count: number) => (count <= 12 ? 2 : count <= 20 ? 3 : count <= 28 ? 4 : count <= 34 ? 5 : 6);
 /** catering: box stacks for `people` */
 export const boxesFor = (people: number) => (people >= 50 ? 3 : people >= 30 ? 2 : 1);
 
@@ -33,6 +35,7 @@ function Paint({
   style,
   eager,
   children,
+  person,
 }: {
   scene: SceneKind;
   id: string;
@@ -41,6 +44,8 @@ function Paint({
   style?: CSSProperties;
   eager?: boolean;
   children?: ReactNode;
+  /** one of the guests (counted as a person) */
+  person?: boolean;
 }) {
   const layer = SCENES[scene][id];
   const { x, y, w, h } = layer.box;
@@ -52,6 +57,7 @@ function Paint({
       className={`pscene-layer ${className}`}
       data-layer={id}
       data-on={on || undefined}
+      data-person={(person && on) || undefined}
       style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, ...style }}
     >
       <picture>
@@ -64,13 +70,15 @@ function Paint({
   );
 }
 
+/** a small, steady phase offset per layer for the breathing loops */
+const breathe = (i: number): CSSProperties => ({ ["--breath" as string]: `${5 + ((i * 7) % 5) * 0.5}s`, ["--phase" as string]: `${-((i * 1.3) % 5).toFixed(1)}s` });
 
 export function BookScene({
   kind,
   count,
   done = false,
   occasion = "",
-  boards = 1,
+  bump = 0,
   method = "pick-up",
   caption,
   label,
@@ -83,8 +91,9 @@ export function BookScene({
   done?: boolean;
   /** function: a birthday brings the cake; anything else, a raised glass */
   occasion?: string;
-  /** catering: how many platters are on the order, and how they travel */
-  boards?: number;
+  /** a click past a limit: each new value shakes the scene once */
+  bump?: number;
+  /** catering: how the order travels */
   method?: "pick-up" | "delivery";
   caption?: string;
   label: string;
@@ -99,32 +108,57 @@ export function BookScene({
       <>
         <Paint scene="table" id="pendant-1" className="pscene-sway" />
         <Paint scene="table" id="pendant-2" className="pscene-sway pscene-sway--b" />
+        {[8, 7, 6, 5, 4, 3, 2, 1].map((n) => (
+          <Paint key={n} scene="table" id={`guest-${n}`} on={n <= shown} className="pscene-guest pscene-breathe" style={breathe(n)} person />
+        ))}
         <Paint scene="table" id="steam" on={shown >= 2} className="pscene-steam" />
-        <TableCast count={shown} done={done} />
       </>
     );
   } else if (kind === "function") {
-    shown = groupsFor(count);
+    // one person per guest: the guest giving the toast (any occasion but a birthday) is one of them
+    shown = Math.min(40, count);
     const birthday = /birthday/i.test(occasion);
-    layers = <FunctionCast groups={shown} birthday={birthday} />;
+    layers = (
+      <>
+        <Crowd n={shown - (birthday ? 0 : 1)} slots={FUNCTION_SLOTS} back={FUNCTION_BACK} />
+        {/* (depth: whoever is behind the table is under the cake, the front rows over it) */}
+        <Paint scene="function" id="toast" on={!birthday} className="pscene-moment" person={!birthday} style={{ zIndex: 990 }} />
+        <Paint scene="function" id="cake" on={birthday} className="pscene-moment" style={{ zIndex: 1100 }} />
+      </>
+    );
   } else {
-    shown = Math.max(1, Math.min(4, boards));
+    // a platter for every 10 people (1-4 drawn), the boxes stacked as before; one person per guest, gathered
+    // on the pavement outside the window to collect the order
+    shown = Math.min(40, count);
+    const platters = Math.max(1, Math.min(4, Math.ceil(count / 10)));
     const delivery = method === "delivery";
     const stacks = boxesFor(count);
     layers = (
       <>
+        <Paint scene="catering" id="van" on={delivery} className="pscene-van" style={{ zIndex: 2 }}>
+          {/* the van's logo circle was painted blank: Le Bon's own emblem goes in it (public/brand) */}
+          <span className="pscene-van-logo mark mark-emblem" data-testid="van-logo" />
+        </Paint>
+        <Paint scene="catering" id="staff" className="pscene-breathe" style={{ ...breathe(1), zIndex: 4 }} />
+        {/* the guests outside, seen through the window: the far rows behind the van, the pavement in front */}
+        <div className="pscene-window" style={{ zIndex: 1 }}>
+          <Crowd n={shown} slots={CATERING_SLOTS} back={CATERING_BACK} only={isFar} />
+        </div>
+        <div className="pscene-window" style={{ zIndex: 3 }}>
+          <Crowd n={shown} slots={CATERING_SLOTS} back={CATERING_BACK} only={(slot) => !isFar(slot)} />
+        </div>
         {[1, 2, 3, 4].map((n) => (
-          <Paint key={n} scene="catering" id={`board-${n}`} on={n <= shown} />
+          <Paint key={n} scene="catering" id={`board-${n}`} on={n <= platters} style={{ zIndex: 4 }} />
         ))}
         {[1, 2, 3].map((n) => (
-          <Paint key={n} scene="catering" id={`boxes-${n}`} on={n <= stacks} />
+          <Paint key={n} scene="catering" id={`boxes-${n}`} on={n <= stacks} style={{ zIndex: 4 }} />
         ))}
-        <CateringCast delivery={delivery} />
+        <Paint scene="catering" id="handover" on={!delivery} className="pscene-handover pscene-breathe" style={{ ...breathe(2), zIndex: 4 }} />
       </>
     );
   }
   return (
-    <figure className="pscene" role="img" aria-label={label} data-testid={testId} data-kind={kind} data-shown={shown} data-done={done || undefined}>
+    <figure className="pscene" role="img" aria-label={label} data-testid={testId} data-kind={kind} data-shown={shown} data-done={done || undefined} data-bump={bump ? (bump % 2 ? "a" : "b") : undefined}>
       <div className="pscene-stage">
         <Paint scene={kind} id="base" className="pscene-base" eager />
         {layers}

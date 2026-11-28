@@ -57,8 +57,13 @@ export function BookingTable() {
   const guests = Math.max(1, Math.min(MAX_GUESTS, Number(values.guests) || 1));
   // the other tabs pick up what's typed here
   useEffect(() => saveDraft({ date: values.date, time: values.time, name: values.name, phone: values.phone, email: values.email }), [values]);
+  // a click past the limit gives the scene one small shake
+  const [bump, setBump] = useState(0);
   const setGuests = (n: number) => {
-    if (n > MAX_GUESTS) return setOverflow(true); // the + stops at 8: a 9th guest waits
+    if (n > MAX_GUESTS) {
+      setBump((b) => b + 1);
+      return setOverflow(true); // the + stops at 8, and a function is suggested
+    }
     setOverflow(false);
     saveDraft({ guests: n });
     update("guests", String(n));
@@ -142,6 +147,7 @@ export function BookingTable() {
         kind="table"
         count={seatedNow}
         done={Boolean(confirmed)}
+        bump={bump}
         label={`A table for ${seatedNow}${shownName ? `, reserved for ${shownName}` : ""}${when ? `, ${when}` : ""}`}
         testId="table-scene"
       />
