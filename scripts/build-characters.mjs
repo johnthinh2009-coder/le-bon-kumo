@@ -5,6 +5,9 @@
  *   _reference/book-characters/  round 7: P1 / P2 poses, the chair, the tables, the tent card, the glass
  *   _reference/book-v3/          round 9: new P1 / P2 poses, P3 and S1, the spot-colour props, and the
  *                                context lines (ctx-*: ink only)
+ *   _reference/r15/login/        round 15: S1 writing in the guest book (write-stand, write-pause,
+ *                                turn-page; feet on y = 963) and a close-up hand with a fountain pen
+ *                                (hand-pen: the nib at the bottom left), for /login
  * Each is vectorised here (no tracing tool needed): every pixel is given to the ink or to one of the
  * three spot colours; each colour's outline is traced along the pixel edges, smoothed (Chaikin) and
  * simplified (Douglas-Peucker). A symbol is, bottom to top:
@@ -25,6 +28,7 @@ import sharp from "sharp";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const R7 = path.join(root, "_reference", "book-characters");
 const V3 = path.join(root, "_reference", "book-v3");
+const R15 = path.join(root, "_reference", "r15", "login");
 const MIN_AREA = 16; // specks smaller than 4x4px are dropped
 const TOLERANCE = 1.1; // Douglas-Peucker, px
 
@@ -54,6 +58,7 @@ const SOURCES = [
   v3("ctx-kitchen"),
   v3("ctx-street"),
   v3("ctx-garden"),
+  ...["S1-write-stand", "S1-write-pause", "S1-turn-page", "hand-pen"].map((id) => ({ id, file: path.join(R15, `${id}.png`) })),
 ];
 /** drawn inline on the About page */
 const ORNAMENTS = ["ctx-pendant-a", "prop-cup-blue", "prop-plate-food", "prop-glass"];

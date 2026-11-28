@@ -93,7 +93,7 @@ test.describe("header + account", () => {
   });
 });
 
-test.describe("/login: the Passport Atelier", () => {
+test.describe("/login: Le Bon Guest Book", () => {
   /** a demo account on this device, signed out again; then /login with the form ready */
   const account = async (page: Page, email: string, name = "Nadia Karam") => {
     await page.goto("/signup/");
@@ -107,96 +107,99 @@ test.describe("/login: the Passport Atelier", () => {
     await page.goto("/login/");
     await page.locator("[data-testid=login-form][data-ready]").waitFor();
   };
-  const booklet = (page: Page) => page.getByTestId("login-booklet");
+  const book = (page: Page) => page.getByTestId("guestbook");
+  const line = (page: Page, key: string) => book(page).locator(`[data-line="${key}"] .gb-text`);
   /** the seal a name gives (its signature: rings-style-turn-monogram) */
-  const sealOf = (page: Page, scope: string) => page.locator(`${scope} .seal`).first().getAttribute("data-seal");
+  const sealOf = (page: Page) => page.getByTestId("gb-seal").locator(".seal").getAttribute("data-seal");
 
-  test("on load: the booklet shut in the centre, the generic seal pressed blind, nothing personal; no stamp, no MRZ, no board, no box", async ({ page }) => {
+  test("on load: the open guest book (linen cover, band, ribbon, stitched spine, ruled cream pages), S1 at its right; no passport stage", async ({ page }) => {
     await page.goto("/login/");
     await page.locator("[data-testid=login-form][data-ready]").waitFor();
-    await expect(page.locator("[data-testid^=checkin-board], .cboard, .lticket, [data-testid=entry-stamp], [data-testid=login-mrz], .pstamp, .lp-mrz")).toHaveCount(0);
-    await expect(booklet(page)).toHaveAttribute("data-pose", "closed");
-    await expect(booklet(page)).toHaveAttribute("data-seal", "generic");
-    // the generic seal: fixed variables, no monogram, Le Bon's mark in its centre; no colour (a dark relief)
-    expect(await sealOf(page, ".cseal-generic")).toBe("3-leaf-0-");
-    await expect(page.locator(".cseal-generic .cseal-mark")).toBeVisible();
-    await expect(page.getByTestId("login-cover-foil")).toHaveCount(0);
-    await expect(page.locator(".cseal .seal-mono")).toHaveCount(0);
-    // round 10's materials are kept
-    for (const part of ["login-stitch", "login-ribbon", "login-pages"]) await expect(page.getByTestId(part)).toBeVisible();
-    await expect(booklet(page).locator(".pcover-title")).toHaveText("Le Bon");
-    // no box, the page is the field
-    const stage = await page.getByTestId("login-stage").evaluate((el) => {
-      const cs = getComputedStyle(el);
-      return { bg: cs.backgroundColor, image: cs.backgroundImage, radius: cs.borderTopLeftRadius, border: cs.borderTopWidth, shadow: cs.boxShadow };
-    });
-    expect(stage).toEqual({ bg: "rgba(0, 0, 0, 0)", image: "none", radius: "0px", border: "0px", shadow: "none" });
+    for (const part of ["guestbook-cover", "guestbook-band", "guestbook-ribbon", "guestbook-spine", "guestbook-page", "gb-writer", "gb-pen"]) await expect(page.getByTestId(part)).toHaveCount(1);
+    await expect(book(page).locator(".gb-head")).toHaveText("LE BON · GUEST BOOK");
+    await expect(page.getByTestId("gb-writer")).toHaveAttribute("data-pose", "write");
+    expect(await page.getByTestId("gb-writer").locator("use").getAttribute("href")).toMatch(/sprite\.svg#S1-write-stand$/);
+    expect(await page.getByTestId("gb-pen").locator("use").getAttribute("href")).toMatch(/sprite\.svg#hand-pen$/);
+    // the writer stands to the right of the book
+    const [b, w] = await Promise.all([page.getByTestId("guestbook-page").boundingBox(), page.getByTestId("gb-writer").boundingBox()]);
+    expect(w!.x + w!.width / 2).toBeGreaterThan(b!.x + b!.width);
+    // nothing is written yet; the passport, the cover lift and the emboss are gone
+    expect(((await book(page).locator(".gb-writing").textContent()) ?? "").trim()).toBe("");
+    await expect(page.locator(".apass, .login-stage, .cseal, [data-testid=login-booklet]")).toHaveCount(0);
     expect(await page.locator("main").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(169, 204, 227)");
-    await expect(page.getByTestId("login-brand")).toHaveText("LEBON");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back.");
   });
 
-  test("typing: the cover lifts a little with the email's length; the email is never drawn; password dots only nudge", async ({ page }) => {
+  test("typing: each character of the email is written on the right page and the pen follows; the password is never written, S1 pauses and doodles a padlock once", async ({ page }) => {
     await page.goto("/login/");
     await page.locator("[data-testid=login-form][data-ready]").waitFor();
-    const lift = () => booklet(page).evaluate((el) => Number(getComputedStyle(el).getPropertyValue("--lift")));
-    expect(await lift()).toBe(0);
+    const nib = async () => {
+      const pen = (await page.getByTestId("gb-pen").boundingBox())!;
+      return { x: pen.x + (126 / 1024) * pen.width, y: pen.y + (956 / 1024) * pen.height };
+    };
     await page.getByLabel("Email").pressSequentially("nadia");
-    const five = await lift();
-    expect(five).toBeGreaterThan(0.2);
-    await page.getByLabel("Email").pressSequentially(".karam@example.com");
-    expect(await lift()).toBeGreaterThan(five);
-    await expect(booklet(page)).toHaveAttribute("data-pose", "peek");
-    const text = (await page.getByTestId("login-stage").textContent()) ?? "";
-    expect(text.toLowerCase()).not.toContain("nadia");
-    expect(text).not.toContain("@");
-    expect(await page.getByTestId("login-stage").innerHTML()).not.toContain("example.com");
-    await page.getByLabel("Password").pressSequentially("ab");
-    await expect(booklet(page)).toHaveAttribute("data-nudge", "b");
-    // still generic
-    await expect(booklet(page)).toHaveAttribute("data-seal", "generic");
+    await expect(line(page, "email")).toHaveText("nadia");
+    await expect(line(page, "email").locator(".gb-g")).toHaveCount(5);
+    // each glyph reveals with a short stroke-like clip
+    expect(await line(page, "email").locator(".gb-g").last().evaluate((el) => [getComputedStyle(el).animationName, getComputedStyle(el).animationDuration])).toEqual(["gb-ink", "0.09s"]);
+    await page.waitForTimeout(200);
+    const at5 = await nib();
+    const last = (await line(page, "email").locator(".gb-g").last().boundingBox())!;
+    expect(Math.abs(at5.x - (last.x + last.width))).toBeLessThan(4);
+    await page.getByLabel("Email").pressSequentially("@example.com");
+    await expect(line(page, "email")).toHaveText("nadia@example.com");
+    await page.waitForTimeout(200);
+    expect((await nib()).x).toBeGreaterThan(at5.x + 40);
+    // the password: never written; S1 pauses; one padlock in the margin
+    await page.getByLabel("Password").pressSequentially("secret-pass");
+    await expect(page.getByTestId("gb-writer")).toHaveAttribute("data-pose", "pause");
+    await expect(page.getByTestId("gb-padlock")).toHaveCount(1);
+    await expect(page.getByTestId("gb-pen")).toHaveAttribute("data-at", "padlock");
+    const html = await book(page).innerHTML();
+    expect(html).not.toContain("secret");
+    expect(html).not.toContain("•");
+    await page.getByLabel("Password").pressSequentially("-more");
+    await expect(page.getByTestId("gb-padlock")).toHaveCount(1);
+    // back to the email: the pen goes back to its line
+    await page.getByLabel("Email").focus();
+    await expect(page.getByTestId("gb-writer")).toHaveAttribute("data-pose", "write");
+    await expect(page.getByTestId("gb-pen")).toHaveAttribute("data-at", "line:email");
   });
 
-  test("a wrong password: one small shake, the seal stays generic, the inline error, the fields keep their values", async ({ page }) => {
+  test("a wrong password: the line is scribbled out, 'try again' handwritten, the plain error; the fields keep their values", async ({ page }) => {
     await account(page, "wrong@example.com");
     await page.getByLabel("Email").fill("wrong@example.com");
     await page.getByLabel("Password").fill("not-the-password");
     await page.getByTestId("login-submit").click();
     const error = page.getByTestId("error-form");
     await expect(error).toContainText("don't match");
-    await expect(booklet(page)).toHaveAttribute("data-shake", "a");
-    expect(await page.locator(".apass-tilt").evaluate((el) => getComputedStyle(el).animationName)).toBe("apass-shake-a");
-    await expect(booklet(page)).toHaveAttribute("data-seal", "generic");
-    await expect(page.getByTestId("login-cover-foil")).toHaveCount(0);
+    await expect(page.getByTestId("gb-scribble")).toHaveCount(1);
+    await expect(line(page, "again")).toHaveText("try again");
     await expect(page.getByLabel("Email")).toHaveValue("wrong@example.com");
     await expect(page.getByLabel("Password")).toHaveValue("not-the-password");
     const [r, , b] = (await error.evaluate((el) => getComputedStyle(el).color)).match(/\d+/g)!.map(Number);
     expect(b).toBeGreaterThan(r); // the navy text colour, not red
     await expect(page).toHaveURL(/\/login\/?$/);
+    // typing again starts a clean line
+    await page.getByLabel("Email").pressSequentially("x");
+    await expect(page.getByTestId("gb-scribble")).toHaveCount(0);
+    await expect(line(page, "again")).toHaveCount(0);
   });
 
-  test("sign in: the member's own seal draws in, gold foil flows in, the cover opens toward the viewer, then /passport", async ({ page }) => {
+  test("sign in: S1 underlines the email, writes 'Welcome back' and a tiny cup, turns the page, then /passport", async ({ page }) => {
     await account(page, "nadia@example.com");
     await page.getByLabel("Email").fill("nadia@example.com");
     await page.getByLabel("Password").fill("demo-pass-123");
     const started = Date.now();
     await page.keyboard.press("Enter");
-    // their seal: the same one the name always gives (and not the generic one)
-    await expect(booklet(page)).toHaveAttribute("data-seal", /morph|foil/);
-    const theirs = await sealOf(page, ".cseal-member");
-    expect(theirs).toMatch(/^[234]-(khatam|leaf|lattice)-(0|11\.25|22\.5)-NK$/);
-    expect(await sealOf(page, ".cseal-gold")).toBe(theirs);
-    await expect(booklet(page)).toHaveAttribute("data-seal", "foil");
-    await expect(page.locator(".cseal-gold .seal-mono")).toHaveText("NK");
-    // the foil: flowing in from the centre (a mask), gold
-    expect(await page.getByTestId("login-cover-foil").evaluate((el) => getComputedStyle(el).color)).toBe("rgb(214, 184, 105)");
-    await expect(booklet(page)).toHaveAttribute("data-pose", "hello");
+    await expect(page.getByTestId("gb-underline")).toHaveCount(1);
+    await expect(line(page, "hello")).toHaveText("Welcome back", { timeout: 2000 });
+    await expect(page.getByTestId("gb-cup")).toHaveCount(1);
+    await expect(page.getByTestId("gb-writer")).toHaveAttribute("data-pose", "turn", { timeout: 2000 });
+    await expect(page.getByTestId("gb-leaf")).toHaveCount(1);
     await expect(page.getByTestId("login-status")).toHaveText("Signed in. Welcome back, Nadia.");
-    // no stamp, no MRZ, no email on the booklet
-    await expect(page.locator("[data-testid=entry-stamp], .pstamp, .lp-mrz")).toHaveCount(0);
-    expect(await page.getByTestId("login-stage").textContent()).not.toContain("@");
     await expect(page).toHaveURL(/\/passport\/?$/, { timeout: 5000 });
-    expect(Date.now() - started).toBeLessThan(2900); // 1.8s, plus the navigation
+    expect(Date.now() - started).toBeLessThan(3600); // 2.4s, plus the navigation
   });
 
   test("a tap anywhere skips to the redirect; a same-site ?next= is honoured", async ({ page }) => {
@@ -207,102 +210,57 @@ test.describe("/login: the Passport Atelier", () => {
     await page.getByLabel("Password").fill("demo-pass-123");
     const started = Date.now();
     await page.keyboard.press("Enter");
-    await expect(booklet(page)).toHaveAttribute("data-seal", /morph|foil/);
+    await expect(page.getByTestId("gb-underline")).toHaveCount(1);
     await page.mouse.click(40, 500);
     await expect(page).toHaveURL(/\/account\/?$/, { timeout: 4000 });
     expect(Date.now() - started).toBeLessThan(1700);
   });
 
-  test("create account: the page slides forward, the name is letterpressed, the seal draws itself; Press to emboss by click; /passport shows 1 of 8", async ({ page }) => {
+  test("create account: the name and email are written as typed; S1 turns to a fresh page, writes the name and 'Member since', a flourish and the seal in ink; /passport shows 1 of 8", async ({ page }) => {
     await page.goto("/login/");
     await page.locator("[data-testid=login-form][data-ready]").waitFor();
-    // switching tabs opens the booklet (and back again)
     await page.getByTestId("tab-signup").click();
     await expect(page).toHaveURL(/\/signup\/?$/);
-    await expect(booklet(page)).toHaveAttribute("data-pose", "open");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Create your passport.");
-    expect(await page.locator(".apass-idpage").evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0.5s");
-    await expect.poll(() => page.locator(".apass-idpage").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m43)).toBeGreaterThan(30);
-    await page.getByTestId("tab-login").click();
-    await expect(booklet(page)).toHaveAttribute("data-pose", "closed");
-    await page.getByTestId("tab-signup").click();
-    // the identity page: labels, an empty dotted circle, no MRZ
-    await expect(page.locator(".lp-fields dt")).toHaveText(["Name", "Member no.", "Member since"]);
-    await expect(page.getByTestId("login-identity").locator(".ppage-foot")).toHaveText("Dernancourt, SA");
-    await expect(page.getByTestId("login-page-seal")).toHaveAttribute("data-empty", "true");
-    await expect(page.getByTestId("login-holder")).toHaveText("");
-    // the name is pressed in letter by letter (no cursor); the seal draws itself a moment later
     await page.getByLabel("Your name").pressSequentially("Rima Haddad");
-    await expect(page.getByTestId("login-holder")).toHaveText(/^RIMA\sHADDAD$/);
-    await expect(page.getByTestId("login-holder").locator(".lp-char")).toHaveCount(11);
-    expect(await page.getByTestId("login-holder").locator(".lp-char").first().evaluate((el) => getComputedStyle(el).animationDuration)).toBe("0.12s");
-    await expect(page.getByTestId("login-page-seal").locator(".seal")).toHaveAttribute("data-seal", /-RH$/);
-    const pageSeal = await sealOf(page, "[data-testid=login-page-seal]");
-    expect(await page.getByTestId("login-page-seal").locator(".seal-line").first().evaluate((el) => getComputedStyle(el).animationName)).toBe("seal-draw");
-    await expect(page.getByTestId("login-number")).toHaveText(/^LB-\d{4}-\d{4}$/);
-    // the email and the password leave the page alone
+    await expect(line(page, "name")).toHaveText("Rima Haddad");
     await page.getByLabel("Email").fill("rima.new@example.com");
+    await expect(line(page, "email")).toHaveText("rima.new@example.com");
     await page.getByLabel("Password").fill("demo-pass-123");
-    expect(await sealOf(page, "[data-testid=login-page-seal]")).toBe(pageSeal);
-    expect(await page.getByTestId("login-stage").textContent()).not.toContain("@");
-    // Press to emboss, by click
-    const press = page.getByTestId("signup-submit");
-    await expect(press).toHaveText("Press to emboss");
-    expect(await press.evaluate((el) => [getComputedStyle(el).userSelect, getComputedStyle(el).touchAction])).toEqual(["none", "manipulation"]);
-    await press.click();
-    // the seal is foiled onto the cover (the same seal as on the page); no stamp is shown
-    await expect(booklet(page)).toHaveAttribute("data-seal", "foil", { timeout: 4000 });
-    expect(await sealOf(page, ".cseal-gold")).toBe(pageSeal);
-    await expect(page.locator("[data-testid=entry-stamp], .pstamp")).toHaveCount(0);
-    await expect(booklet(page)).toHaveAttribute("data-pose", "won", { timeout: 4000 });
-    await expect(page.getByTestId("login-caption")).toHaveText("Your story begins here.");
-    await expect(page.getByTestId("signup-welcome")).toBeVisible({ timeout: 4000 });
+    expect(await book(page).innerHTML()).not.toContain("demo-pass");
+    const submit = page.getByTestId("signup-submit");
+    await expect(submit).toHaveText("Create account");
+    await submit.click();
+    // a fresh page: the typed lines are gone, the leaf turns
+    await expect(page.getByTestId("gb-writer")).toHaveAttribute("data-pose", "turn");
+    await expect(page.getByTestId("gb-leaf")).toHaveCount(1);
+    await expect(line(page, "member")).toHaveText("Rima Haddad", { timeout: 3000 });
+    await expect(line(page, "since")).toHaveText(/^Member since \d{1,2} [A-Z][a-z]+ \d{4}$/, { timeout: 3000 });
+    await expect(page.getByTestId("gb-flourish")).toHaveCount(1, { timeout: 3000 });
+    // the member's seal (lib/seal.ts), stroke-drawn in ink
+    await expect(page.getByTestId("gb-seal").locator(".seal")).toHaveAttribute("data-seal", /-RH$/, { timeout: 3000 });
+    expect(await page.getByTestId("gb-seal").locator(".seal-line").first().evaluate((el) => [getComputedStyle(el).animationName, getComputedStyle(el).animationDuration])).toEqual(["seal-draw", "0.9s"]);
+    const seal = await sealOf(page);
+    await expect(page.getByTestId("signup-welcome")).toBeVisible({ timeout: 5000 });
     // the first stamp is in the store, so the passport agrees; the avatar is their seal
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem("lebon.passport.v1") ?? "{}").stamps)).toBe(1);
-    await expect(page.getByTestId("account-button").locator(".seal")).toHaveAttribute("data-seal", pageSeal!);
+    await expect(page.getByTestId("account-button").locator(".seal")).toHaveAttribute("data-seal", seal!);
     await page.getByTestId("signup-continue").click();
     await expect(page).toHaveURL(/\/passport\/?$/);
     await expect(page.getByTestId("passport-status")).toHaveText("7 stamps to go.");
   });
 
-  test("Press to emboss works from the keyboard, and by press-and-hold; letting go early springs back and sends nothing", async ({ page }) => {
-    await page.goto("/signup/");
-    await page.locator("[data-testid=signup-form][data-ready]").waitFor();
-    await page.getByLabel("Your name").fill("Hold Tester");
-    await page.getByLabel("Email").fill("hold@example.com");
-    await page.getByLabel("Password").fill("demo-pass-123");
-    const press = page.getByTestId("signup-submit");
-    await press.scrollIntoViewIfNeeded();
-    const box = (await press.boundingBox())!;
-    // an early release: the booklet starts down, springs back, and no account is made
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await expect(booklet(page)).toHaveAttribute("data-hold", "true");
-    await page.waitForTimeout(250);
-    await page.mouse.up();
-    await expect(booklet(page)).not.toHaveAttribute("data-hold", "true");
-    await page.waitForTimeout(500);
-    await expect(booklet(page)).toHaveAttribute("data-pose", "open");
-    expect(await page.evaluate(() => localStorage.getItem("lebon.session.v1"))).toBeNull();
-    // held to the end: it embosses
-    await page.mouse.down();
-    await expect(booklet(page)).toHaveAttribute("data-seal", "foil", { timeout: 5000 });
-    await page.mouse.up();
-    await expect(page.getByTestId("signup-welcome")).toBeVisible({ timeout: 5000 });
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("lebon.session.v1") ?? "{}").name)).toBe("Hold Tester");
-
-    // the keyboard: Enter in a field
-    await page.evaluate(() => localStorage.clear());
+  test("create account from the keyboard: Enter in a field", async ({ page }) => {
     await page.goto("/signup/");
     await page.locator("[data-testid=signup-form][data-ready]").waitFor();
     await page.getByLabel("Your name").fill("Key Tester");
     await page.getByLabel("Email").fill("key@example.com");
     await page.getByLabel("Password").fill("demo-pass-123");
     await page.keyboard.press("Enter");
-    await expect(page.getByTestId("signup-welcome")).toBeVisible({ timeout: 5000 });
+    await expect(page.getByTestId("signup-welcome")).toBeVisible({ timeout: 6000 });
   });
 
-  test("the seal travels: the wallet pass preview shows it", async ({ page }) => {
+  test("the seal travels: the wallet pass preview shows it; signed in, the book shows their page", async ({ page }) => {
     await account(page, "wallet@example.com", "Rima Haddad");
     await page.getByLabel("Email").fill("wallet@example.com");
     await page.getByLabel("Password").fill("demo-pass-123");
@@ -310,60 +268,48 @@ test.describe("/login: the Passport Atelier", () => {
     await expect(page).toHaveURL(/\/passport\/?$/, { timeout: 5000 });
     await page.goto("/login/");
     await page.locator("[data-testid=account-panel]").waitFor();
-    // signed in: their seal is on the cover, simply there
-    await expect(booklet(page)).toHaveAttribute("data-seal", "foil");
+    await expect(line(page, "member")).toHaveText("Rima Haddad");
+    expect(await sealOf(page)).toMatch(/-RH$/);
     await page.locator(".wallet-badge").first().click();
     await expect(page.getByTestId("wallet-pass").locator(".wpass-seal .seal")).toHaveAttribute("data-seal", /-RH$/);
   });
 
-  test("reduced motion: no lifts, slides or morphs; the final states appear, then /passport", async ({ browser }) => {
+  test("reduced motion: the text appears at once, no pen travel, no page curl; then /passport", async ({ browser }) => {
     const context = await browser.newContext({ reducedMotion: "reduce" });
     const page = await context.newPage();
     await account(page, "calm@example.com");
-    expect(await page.evaluate(() => document.documentElement.hasAttribute("data-pass-enter"))).toBe(false);
-    expect(await page.locator(".apass-cover").evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
-    await page.getByTestId("tab-signup").click();
-    expect(await page.locator(".apass-idpage").evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
-    await page.getByLabel("Your name").fill("Calm Person");
-    await expect(page.getByTestId("login-page-seal").locator(".seal")).toHaveAttribute("data-seal", /-CP$/);
-    expect(await page.getByTestId("login-page-seal").locator(".seal-line").first().evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
-    await page.getByTestId("tab-login").click();
-    await page.getByLabel("Email").fill("calm@example.com");
+    await expect(page.getByTestId("gb-pen")).toBeHidden();
+    await page.getByLabel("Email").pressSequentially("calm@example.com");
+    expect(await line(page, "email").locator(".gb-g").last().evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
     await page.getByLabel("Password").fill("demo-pass-123");
     await page.keyboard.press("Enter");
-    await expect(booklet(page)).toHaveAttribute("data-seal", "foil");
-    expect(await page.getByTestId("login-cover-foil").evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
+    await expect(line(page, "hello")).toHaveText("Welcome back");
+    await expect(page.getByTestId("gb-leaf")).toHaveCount(0);
     await expect(page).toHaveURL(/\/passport\/?$/, { timeout: 5000 });
     await context.close();
-  });
-
-  test("the entrance plays once per visit", async ({ page }) => {
-    await page.goto("/login/");
-    expect(await page.evaluate(() => sessionStorage.getItem("lebon.pass.entered"))).toBe("1");
-    await expect.poll(() => page.evaluate(() => document.documentElement.hasAttribute("data-pass-enter"))).toBe(false);
-    await page.reload();
-    await page.locator("[data-testid=login-form][data-ready]").waitFor();
-    expect(await page.evaluate(() => document.documentElement.hasAttribute("data-pass-enter"))).toBe(false);
   });
 
   for (const [width, height] of [
     [1440, 900],
     [1366, 768],
   ]) {
-    test(`${width}x${height}: a centre stage (no split): the booklet, the heading, the tabs and the first field above the fold`, async ({ page }) => {
+    test(`${width}x${height}: the book centred, about 60% wide, clear of the nav; the heading, the tabs and the first field above the fold`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       for (const route of ["/login/", "/signup/"]) {
         await page.goto(route);
         await page.locator("form[data-ready]").waitFor();
-        await page.waitForTimeout(1100);
-        const book = (await page.locator(".apass-pages").boundingBox())!;
+        const pages = (await page.locator(".gb-pages").boundingBox())!;
+        const cover = (await page.getByTestId("guestbook-cover").boundingBox())!;
         const form = (await page.locator(".login-form").boundingBox())!;
-        // centred, one above the other
+        const pill = (await page.locator(".nav-pill").boundingBox())!;
+        expect(Math.abs(pages.x + pages.width / 2 - width / 2)).toBeLessThan(2);
         expect(Math.abs(form.x + form.width / 2 - width / 2)).toBeLessThan(2);
         expect(Math.round(form.width)).toBe(440);
-        expect(book.y + book.height).toBeLessThan(form.y + 8);
-        if (route === "/login/") expect(Math.abs(book.x + book.width / 2 - width / 2)).toBeLessThan(14);
-        expect(book.y).toBeGreaterThan(70);
+        if (width === 1440) expect(pages.width / width).toBeGreaterThan(0.55);
+        expect(pages.width / width).toBeLessThanOrEqual(0.61);
+        // not under the nav, and the form below the book
+        expect(cover.y).toBeGreaterThan(pill.y + pill.height + 8);
+        expect(cover.y + cover.height).toBeLessThan(form.y);
         const heading = page.getByRole("heading", { level: 1 });
         expect(parseFloat(await heading.evaluate((el) => getComputedStyle(el).fontSize))).toBe(48);
         const first = page.locator(".login-fields input").first();
@@ -371,31 +317,31 @@ test.describe("/login: the Passport Atelier", () => {
           const box = (await part.boundingBox())!;
           expect(box.y + box.height).toBeLessThanOrEqual(height);
         }
+        // the writer stays on the screen
+        const w = (await page.getByTestId("gb-writer").boundingBox())!;
+        expect(w.x + w.width).toBeLessThanOrEqual(width);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       }
     });
   }
 
-  test("390x844: the booklet (under 260px tall) above the heading, the tabs and the first field, all on the first screen; no box", async ({ page }) => {
+  test("390x844: the book about 92% wide, the heading, the tabs and the first field on the first screen, above the nav pill", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     for (const route of ["/login/", "/signup/"]) {
       await page.goto(route);
       await page.locator("form[data-ready]").waitFor();
-      await page.waitForTimeout(1100);
       const pill = (await page.locator(".nav-pill").boundingBox())!;
-      const book = (await page.locator(".apass-pages").boundingBox())!;
-      expect(book.height).toBeLessThanOrEqual(260);
-      expect(book.x).toBeGreaterThanOrEqual(0);
-      expect(book.x + book.width).toBeLessThanOrEqual(390);
+      const pages = (await page.locator(".gb-pages").boundingBox())!;
+      expect(pages.width / 390).toBeGreaterThan(0.88);
+      expect(pages.width / 390).toBeLessThan(0.95);
+      expect(pages.y).toBeGreaterThan(60);
       const heading = page.getByRole("heading", { level: 1 });
-      expect((await heading.boundingBox())!.y).toBeGreaterThan(book.y + book.height);
+      const w = (await page.getByTestId("gb-writer").boundingBox())!;
+      expect((await heading.boundingBox())!.y).toBeGreaterThan(Math.max(pages.y + pages.height, w.y + w.height));
       for (const part of [heading, page.getByTestId("tab-signup"), page.locator(".login-fields input").first()]) {
         const box = (await part.boundingBox())!;
         expect(box.y + box.height).toBeLessThanOrEqual(pill.y);
       }
-      // the open identity page stays inside the screen
-      const id = (await page.getByTestId("login-identity").boundingBox())!;
-      if (route === "/signup/") expect(id.x + id.width).toBeLessThanOrEqual(392);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     }
   });
