@@ -1,6 +1,7 @@
 /* ───────────────────────── /book: the painted scenes ─────────────────────────
    One painting per tab (components/BookScene.tsx), stacked from aligned layers on an aspect-locked stage.
-   Always gently alive: every loop is CSS, transform and opacity only, seamless. Reduced motion: still. */
+   The room is gently alive (CSS loops, transform and opacity only, seamless) and a cut-out cast lives in it
+   (one frame loop per scene). Reduced motion: still. */
 
 @media (min-width: 1024px) {
   .bk-grid {
@@ -111,20 +112,6 @@
     transform: translateY(-14%);
   }
 }
-/* each guest or group breathes, a little out of step with the others */
-.pscene-breathe img {
-  transform-origin: 50% 100%;
-  animation: ps-breathe var(--breath, 6s) ease-in-out var(--phase, 0s) infinite;
-}
-@keyframes ps-breathe {
-  0%,
-  100% {
-    transform: translateY(1px) scale(1);
-  }
-  50% {
-    transform: translateY(-1px) scale(1.003);
-  }
-}
 /* a soft cream light that comes and goes */
 .pscene-light {
   position: absolute;
@@ -140,57 +127,91 @@
   }
 }
 
-/* on submit: the table's guests lift together; the cake or the glass pulses once; the van drives off,
-   or the hand-over completes */
-.pscene[data-done] .pscene-guest[data-on] {
-  animation: ps-lift 0.5s ease-out both;
-}
-@keyframes ps-lift {
-  to {
-    translate: 0 -2px;
-  }
-}
-.pscene[data-kind="function"] .pscene-guest[data-on] {
-  animation: none;
-}
-.pscene[data-done] .pscene-moment[data-on] img {
-  transform-origin: 50% 100%;
-  animation: ps-pulse 0.7s ease-in-out 0.1s 1 both;
-}
-@keyframes ps-pulse {
-  50% {
-    transform: scale(1.05);
-  }
-}
-.pscene[data-done] .pscene-van[data-on] {
-  animation: ps-drive 1.6s cubic-bezier(0.5, 0, 0.75, 0.4) 0.2s both;
-}
-@keyframes ps-drive {
-  70% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    translate: 105% 0;
-  }
-}
-.pscene[data-done] .pscene-handover[data-on] {
-  animation: ps-handover 1.2s ease-in-out 0.3s both;
-}
-@keyframes ps-handover {
-  to {
-    opacity: 0;
-    translate: 3% 0;
-  }
-}
-
-/* the van's logo circle (its centre at 67.5% / 31% of the van layer, 70px across on the canvas) */
-.pscene-van-logo {
+/* ── the living cast (components/Cast.tsx, components/BookCast.tsx) ──
+   An actor is the size of its character's 1024 canvas (half the stage's width): its frame loop writes one
+   transform on it (where, how big, which way) and one rotation on each joint. */
+.cast-layer,
+.cast-sub {
   position: absolute;
-  left: 63.4%;
-  top: 19.3%;
-  width: 8.25%;
-  height: 23.3%;
+  inset: 0;
+  pointer-events: none;
+}
+.cast-actor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 50%;
+  aspect-ratio: 1;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.cast-set {
+  position: absolute;
+  inset: 0;
+}
+/* each part fills the character's canvas, its picture cropped into place; it pivots at its joint, and is
+   its own stacking context so a part painted under its parent sits under it */
+.cast-part {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+.cast-img {
+  position: absolute;
+  display: block;
+  max-width: none;
+}
+.cast-prop {
+  transition: opacity 0.15s;
+}
+.cast-sceneprop {
+  opacity: 1;
+  translate: none;
+}
+/* the cake: on the table (its candles flicker), or carried in */
+.cast-cake,
+.cast-carry {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.cast-cake[data-on="true"],
+.cast-carry[data-on="true"] {
+  opacity: 1;
+}
+.cast-flames span {
+  position: absolute;
+  width: 0.45%;
+  aspect-ratio: 0.6;
+  border-radius: 50%;
+  background: #ffe6a3;
+  translate: -50% -100%;
+  animation: cast-flicker 0.5s ease-in-out infinite alternate;
+}
+@keyframes cast-flicker {
+  from {
+    opacity: 0.45;
+    scale: 0.8 0.9;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+/* the van: driving, or parked (with its shadow) */
+.cast-van,
+.cast-van-parked {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.cast-van[data-on="true"],
+.cast-van-parked[data-on="true"] {
+  opacity: 1;
+}
+.cast-van-logo {
+  position: absolute;
   color: #1d3550;
 }
 
@@ -226,7 +247,7 @@
   .pscene-stage,
   .pscene-layer img,
   .pscene-light,
-  .pscene[data-done] .pscene-layer {
+  .cast-flames span {
     animation: none !important;
   }
   .pscene-layer:not(.pscene-base) {

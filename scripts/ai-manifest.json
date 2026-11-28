@@ -290,6 +290,22 @@
       ]
     }
   },
+  "book_round16": {
+    "_note": "Round 16 Book cast: Codex, from a written brief (CODEX-ROUND16-ASSETS.md part B), in the footer painting's style. Characters split into parts at the joints (each on its own 1024 canvas, with rig.json pivots), plus scene props on the round-15 canvases. Cropped and exported by scripts/build-cast.mjs (public/book/cast/, content/book-cast.json); only the sets and props the scenes use are exported. They replace the round-15 baked guests, groups, staff, hand-over and van layers.",
+    "source": "Codex",
+    "folder": "_reference/r16/book/",
+    "cast": "G1-G6 guests (standing + seated sets), S1 barista and S2 chef/driver (standing sets)",
+    "props": "cup, wine-glass, plate-cake-slice, platter, box-stack (held); table chair-front-1..8, function cake-candles and dance-floor-spot, catering van-body-only and van-parked",
+    "not_used": "catering/door-open.png (delivered on the catering canvas only; arrivals walk in from the frame's edge instead)",
+    "received": "2026-11-28"
+  },
+  "about_round16": {
+    "_note": "Round 16 About 'Our story' line art: Codex (CODEX-ROUND16-ASSETS.md part A), the round-7 line style. Vectorised by scripts/build-characters.mjs into public/book/sprite.svg.",
+    "source": "Codex",
+    "folder": "_reference/r16/about/",
+    "figures": "P2-sip-up, P2-sip-down, S1-pour-a, S1-pour-b, prop-counter-machine, prop-pendant-straight, prop-pendant-on",
+    "received": "2026-11-28"
+  },
   "book_round15": {
     "_note": "Round 15 Book painted scenes: Codex, from a written brief (CODEX-ROUND15-ASSETS.md part C), in the style of the client's footer illustration (footer-final-v2.png): warm, flat-shaded, textured. Each scene is one 2048x1365 painting delivered as aligned transparent layers. Cropped to each layer's own box and exported by scripts/build-book-scenes.mjs (public/book/scenes/, content/book-scenes.json). They replace the line-art scenes on /book.",
     "source": "Codex",

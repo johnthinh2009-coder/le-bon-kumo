@@ -21,6 +21,8 @@ const W = 2048;
 const H = 1365;
 const STAGES = [400, 800, 1200, 1600]; // stage widths the layers are exported for
 const PAD = 4;
+/** the baked figures, replaced by the cast in round 16 */
+const RETIRED = { table: /^guest-\d$/, function: /^(group-\d|toast|cake)$/, catering: /^(staff|handover|van)$/ };
 
 const order = (name) => {
   const m = name.match(/^(.*?)-?(\d+)?$/);
@@ -57,8 +59,18 @@ for (const scene of ["table", "function", "catering"]) {
     return na === nb ? ia - ib : na.localeCompare(nb);
   });
   const layers = {};
+  const seats = {};
   for (const file of files) {
     const id = file.replace(".png", "");
+    // round 16: the people (and the van) are a living cast now (scripts/build-cast.mjs); the painted guests
+    // only give the table its seats, as geometry
+    if (RETIRED[scene].test(id)) {
+      if (scene === "table") {
+        const b = await box(path.join(SRC, scene, file));
+        seats[id] = { box: { x: pct(b.left, W), y: pct(b.top, H), w: pct(b.width, W), h: pct(b.height, H) } };
+      }
+      continue;
+    }
     const src = path.join(SRC, scene, file);
     const meta = await sharp(src).metadata();
     if (meta.width !== W || meta.height !== H) throw new Error(`${scene}/${file} is ${meta.width}x${meta.height}, not ${W}x${H}`);
@@ -84,6 +96,6 @@ for (const scene of ["table", "function", "catering"]) {
     };
     process.stdout.write(`  ${name.padEnd(22)} ${String(b.width).padStart(4)}x${String(b.height).padEnd(4)} at ${b.left},${b.top}  ${widths.join("/")}\n`);
   }
-  scenes[scene] = layers;
+  scenes[scene] = scene === "table" ? { ...layers, ...seats } : layers;
 }
 await writeFile(path.join(root, "content", "book-scenes.json"), JSON.stringify({ canvas: { width: W, height: H }, scenes }, null, 2) + "\n");
