@@ -1389,34 +1389,6 @@
     "demo": true,
     "note": "Le Bon's own Instagram video; the sharpest frame of the shot, cropped and given the site's cinematic grade"
   },
-  "footer-final-wide": {
-    "file": "/img/footer-final-wide",
-    "widths": [
-      800,
-      1200,
-      1672
-    ],
-    "width": 1672,
-    "height": 740,
-    "alt": "Illustration of Le Bon Coffee House & Bar's shopfront in Dernancourt",
-    "source": "client",
-    "demo": true,
-    "note": "Client-supplied illustration (footer-final.png), lettering and logo drawn in by the client; cropped only"
-  },
-  "footer-final-phone": {
-    "file": "/img/footer-final-phone",
-    "widths": [
-      390,
-      780,
-      1080
-    ],
-    "width": 1080,
-    "height": 810,
-    "alt": "Illustration of Le Bon Coffee House & Bar's shopfront in Dernancourt",
-    "source": "client",
-    "demo": true,
-    "note": "Client-supplied illustration (footer-final.png), lettering and logo drawn in by the client; cropped only"
-  },
   "about-brunch": {
     "file": "/img/about-brunch",
     "widths": [
@@ -1518,5 +1490,33 @@
     "source": "ai-new",
     "demo": true,
     "note": "AI image (Codex), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
+  },
+  "footer-v2-wide": {
+    "file": "/img/footer-v2-wide",
+    "widths": [
+      800,
+      1200,
+      1536
+    ],
+    "width": 1536,
+    "height": 806,
+    "alt": "Illustration of Le Bon Coffee House & Bar's shopfront in Dernancourt",
+    "source": "client",
+    "demo": true,
+    "note": "Client-supplied illustration (footer-final-v2.png), lettering and logo drawn in by the client; cropped only"
+  },
+  "footer-v2-phone": {
+    "file": "/img/footer-v2-phone",
+    "widths": [
+      390,
+      780,
+      900
+    ],
+    "width": 900,
+    "height": 675,
+    "alt": "Illustration of Le Bon Coffee House & Bar's shopfront in Dernancourt",
+    "source": "client",
+    "demo": true,
+    "note": "Client-supplied illustration (footer-final-v2.png), lettering and logo drawn in by the client; cropped only"
   }
 }

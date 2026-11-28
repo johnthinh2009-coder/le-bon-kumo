@@ -7,7 +7,7 @@
 - Images: the client's real photos come first (`_reference/v2/`, including `gpt-images/enh-*.png`, and assets derived from them). AI images are allowed only to fix a bad photo or fill a missing one, must look real (or match the illustration style they belong to), and every one is logged in `scripts/ai-manifest.json`.
 - Assets: UI graphics and motion (boards, tickets, icons, transitions, textures) are built in code. People, food and scenes come from AI images (Codex first, the Canva connector as fallback). Never hand-draw people or food in SVG: if one is missing and no AI is available, use a simple placeholder, list it in the report and move on. Log every AI image in `scripts/ai-manifest.json`.
 - Brand logos on dark backgrounds use the official white version (e.g. the Uber Eats wordmark on a navy button), never recoloured.
-- The footer illustration is the client-supplied drawing `_reference/footer-2d/footer-final.png`, with its real lettering and logo drawn in: it is only cropped (`scripts/build-footer.mjs`), never overlaid, masked, mirrored or extended, and never upscaled more than 1.15x.
+- The footer illustration is the client-supplied drawing `_reference/footer-2d/footer-final-v2.png`, with its real lettering and logo drawn in: it is only cropped (`scripts/build-footer.mjs`), never overlaid, masked, mirrored or extended, and never upscaled more than 1.15x.
 - Facts: only what is in `content/business.json` and `content/menu.json`. Never invent a founding year, an owner story, awards, hours or prices.
 - Gate before every commit: `npm run gate` (typecheck, lint, unit, build, e2e).
 

@@ -99,26 +99,26 @@ test.describe("home: Lumi Lane V1 structure", () => {
       await expect(page.getByTestId(`footer-scene-${key === "wide" ? "phone" : "wide"}`)).toBeHidden();
       const img = scene.locator("img");
       await expect(img).toHaveAttribute("alt", alt);
-      await expect(img).toHaveAttribute("src", key === "wide" ? /footer-final-wide-\d+\.webp/ : /footer-final-phone-\d+\.webp/);
+      await expect(img).toHaveAttribute("src", key === "wide" ? /footer-v2-wide-\d+\.webp/ : /footer-v2-phone-\d+\.webp/);
       await expect(img).toHaveAttribute("loading", "lazy");
       // the lettering and the logo are the client's, in the picture: nothing is laid over it
       expect(await scene.evaluate((el) => [...el.querySelectorAll("*")].filter((n) => !["PICTURE", "SOURCE", "IMG"].includes(n.tagName)).length)).toBe(0);
       const box = (await scene.boundingBox())!;
       if (key === "wide") {
-        expect(Math.abs(box.width / box.height - 1672 / 740)).toBeLessThan(0.02);
-        expect(box.width / 1672).toBeLessThanOrEqual(1.15 + 0.001);
-        // wider than 1.15x: capped and centred on the light blue
-        if (w > 1923) {
-          expect(Math.round(box.width)).toBe(1923);
-          expect(Math.abs(box.x - (w - 1923) / 2)).toBeLessThan(2);
-          expect(await page.getByTestId("footer-band").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(180, 208, 245)");
+        expect(Math.abs(box.width / box.height - 1536 / 806)).toBeLessThan(0.02);
+        expect(box.width / 1536).toBeLessThanOrEqual(1.15 + 0.001);
+        // wider than 1.15x: capped and centred on the drawing's own sky colour
+        if (w > 1766) {
+          expect(Math.round(box.width)).toBe(1766);
+          expect(Math.abs(box.x - (w - 1766) / 2)).toBeLessThan(2);
+          expect(await page.getByTestId("footer-band").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(253, 238, 225)");
         } else {
           expect(Math.round(box.width)).toBe(w);
         }
       } else {
         expect(Math.abs(box.width / box.height - 4 / 3)).toBeLessThan(0.02);
-        // the fascia's capitals are ~35px tall in the 1080px-wide crop: rendered at 11px or more
-        expect((35 * box.width) / 1080).toBeGreaterThanOrEqual(11);
+        // the fascia's capitals are ~29px tall in the 900px-wide crop: rendered at 11px or more
+        expect((29 * box.width) / 900).toBeGreaterThanOrEqual(11);
       }
     }
   });

@@ -760,10 +760,10 @@
   opacity: 0;
 }
 /* the shopfront illustration at the very bottom (components/FooterStorefront.tsx): the client's own
-   drawing, cropped only. Desktop: full bleed at ~2.26:1, never upscaled more than 1.15x (1923px); wider
-   than that it is centred on the sky's light blue. Phones: its own 4:3 crop. */
+   drawing (footer-final-v2.png), cropped only. Desktop: full bleed at ~1.91:1, never upscaled more than
+   1.15x (1766px); wider than that it is centred on the drawing's own sky colour. Phones: its own 4:3 crop. */
 .lfooter-scenes {
-  background: #b4d0f5;
+  background: #fdeee1;
 }
 .lfooter-scene {
   position: relative;
@@ -771,8 +771,8 @@
 }
 .lfooter-scene--wide {
   display: none;
-  max-width: 1923px;
-  aspect-ratio: 1672 / 740;
+  max-width: 1766px;
+  aspect-ratio: 1536 / 806;
 }
 .lfooter-scene--phone {
   aspect-ratio: 4 / 3;
