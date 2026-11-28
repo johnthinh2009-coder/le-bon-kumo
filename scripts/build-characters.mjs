@@ -16,9 +16,8 @@
  *   - the spot-colour fills, as their own paths, in the exact colours: light blue #A9CCE3, rust #C0643F,
  *     ivory #F7F3EA (grown by a pixel and a half, so they sit under the ink with no seam)
  *   - the ink: one evenodd path, fill="currentColor"
- * All go in one sprite of <symbol>s (public/book/sprite.svg); each one's ink box is printed
- * (components/BookScene.tsx lays the scenes out from those numbers). A few drawings are also written to
- * content/ornaments.json, cropped to their ink (the About page draws them inline).
+ * All go in one sprite of <symbol>s (public/book/sprite.svg); each one's ink box is printed (the About
+ * page's line scenes, components/AboutScene.tsx, and the /login guest book are laid out from them).
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -60,8 +59,6 @@ const SOURCES = [
   v3("ctx-garden"),
   ...["S1-write-stand", "S1-write-pause", "S1-turn-page", "hand-pen"].map((id) => ({ id, file: path.join(R15, `${id}.png`) })),
 ];
-/** drawn inline on the About page */
-const ORNAMENTS = ["ctx-pendant-a", "prop-cup-blue", "prop-plate-food", "prop-glass"];
 
 /** every pixel: 0 paper, 1 ink, 2.. a spot colour (the nearest of the palette) */
 async function classify({ file, keep, erase }) {
@@ -312,7 +309,6 @@ async function vectorise(source) {
 }
 
 const symbols = [];
-const ornaments = {};
 let biggest = 0;
 for (const source of SOURCES) {
   const { W, H, box, build } = await vectorise(source);
@@ -325,14 +321,8 @@ for (const source of SOURCES) {
   biggest = Math.max(biggest, sym.length);
   symbols.push(sym);
   process.stdout.write(`  ${source.id.padEnd(24)} ${String(W).padStart(4)}x${H}  ${(sym.length / 1024).toFixed(1).padStart(5)} KB  box ${box.x0},${box.y0} - ${box.x1},${box.y1}${fills.length ? "  " + fills.map((f) => f.color).join(" ") : ""}\n`);
-  if (ORNAMENTS.includes(source.id)) {
-    const pad = 4;
-    const cropped = build(box.x0 - pad, box.y0 - pad);
-    ornaments[source.id] = { width: box.x1 - box.x0 + pad * 2, height: box.y1 - box.y0 + pad * 2, ink: cropped.ink, fills: cropped.fills };
-  }
 }
 await mkdir(path.join(root, "public", "book"), { recursive: true });
 const sprite = `<svg xmlns="http://www.w3.org/2000/svg">${symbols.join("")}</svg>\n`;
 await writeFile(path.join(root, "public", "book", "sprite.svg"), sprite);
-await writeFile(path.join(root, "content", "ornaments.json"), JSON.stringify(ornaments, null, 2) + "\n");
-console.log(`sprite.svg ${(sprite.length / 1024).toFixed(0)} KB, ${symbols.length} symbols, largest ${(biggest / 1024).toFixed(1)} KB; ornaments.json ${Object.keys(ornaments).length}`);
+console.log(`sprite.svg ${(sprite.length / 1024).toFixed(0)} KB, ${symbols.length} symbols, largest ${(biggest / 1024).toFixed(1)} KB`);

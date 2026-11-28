@@ -290,8 +290,24 @@
       ]
     }
   },
+  "book_round15": {
+    "_note": "Round 15 Book painted scenes: Codex, from a written brief (CODEX-ROUND15-ASSETS.md part C), in the style of the client's footer illustration (footer-final-v2.png): warm, flat-shaded, textured. Each scene is one 2048x1365 painting delivered as aligned transparent layers. Cropped to each layer's own box and exported by scripts/build-book-scenes.mjs (public/book/scenes/, content/book-scenes.json). They replace the line-art scenes on /book.",
+    "source": "Codex",
+    "folder": "_reference/r15/book/",
+    "table": "base, pendant-1, pendant-2, guest-1 … guest-8, steam",
+    "function": "base, group-1 … group-6, cake, toast",
+    "catering": "base, staff, board-1 … board-4, boxes-1 … boxes-3, van (its blank logo circle carries Le Bon's emblem in code), handover",
+    "received": "2026-11-28"
+  },
+  "login_round15": {
+    "_note": "Round 15 /login guest-book writer: Codex line art in the round-7 style (CODEX-ROUND15-ASSETS.md part B). Vectorised by scripts/build-characters.mjs into public/book/sprite.svg.",
+    "source": "Codex",
+    "folder": "_reference/r15/login/",
+    "figures": "S1-write-stand, S1-write-pause, S1-turn-page, hand-pen",
+    "received": "2026-11-28"
+  },
   "book_round9": {
-    "_note": "Round 9 Book line drawings (book-v3): Codex, illustration style (navy ink + three spot colours), approved by Ben. Vectorised by scripts/build-characters.mjs into public/book/sprite.svg; four of them also go to content/ornaments.json for the About page.",
+    "_note": "Round 9 Book line drawings (book-v3): Codex, illustration style (navy ink + three spot colours), approved by Ben. Vectorised by scripts/build-characters.mjs into public/book/sprite.svg (the About page's line scenes draw from it; the /book scenes are painted since round 15).",
     "source": "Codex",
     "folder": "_reference/book-v3/",
     "figures": "P1/P2 stand-talk, stand-glass, clap, reach-food; P1 toast-speech; P3 full set; S1 walk, carry-cake, carry-platter, hand-over-box, drive",

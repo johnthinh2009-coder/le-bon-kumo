@@ -52,7 +52,6 @@ export function EnquiryForm({ kind }: { kind: EnquiryKind }) {
   const [packageId, setPackageId] = useState("brunch-table");
   const [method, setMethod] = useState<"pick-up" | "delivery">("pick-up");
   // the scene moves on to "on the way" once pick-up / delivery has been chosen
-  const [methodChosen, setMethodChosen] = useState(false);
   const [counts, setCounts] = useState<Record<string, number>>({ mixed: 2 });
   const [date, setDate] = useState(() => readDraft().date);
   const [time, setTime] = useState(() => readDraft().time);
@@ -141,14 +140,7 @@ export function EnquiryForm({ kind }: { kind: EnquiryKind }) {
       occasion={occasion}
       boards={platterTotal}
       method={method}
-      methodChosen={methodChosen}
-      whenSet={Boolean(date && time)}
       caption={kind === "function" ? `${sent ? sent.people : people} guests` : undefined}
-      card={{
-        title: sent ? "QUOTE REQUESTED" : kind === "function" ? "FUNCTION" : "CATERING",
-        name: kind === "function" ? `${occasion[0].toUpperCase()}${occasion.slice(1)}` : `${people} people`,
-        when: [date ? shortDate(date) : "", time ? formatTime(time) : ""].filter(Boolean).join(" · ") || "Day · time",
-      }}
       label={kind === "function" ? `A party of ${people} around a long table` : `We cook, you host: platters for ${people} people, from our kitchen to your place`}
       testId={kind === "function" ? "function-scene" : "platter-scene"}
     />
@@ -263,10 +255,7 @@ export function EnquiryForm({ kind }: { kind: EnquiryKind }) {
             {selectToken(
               "people",
               method,
-              (v) => {
-                setMethod(v as "pick-up" | "delivery");
-                setMethodChosen(true);
-              },
+              (v) => setMethod(v as "pick-up" | "delivery"),
               [
                 ["pick-up", "pick-up"],
                 ["delivery", "delivery"],

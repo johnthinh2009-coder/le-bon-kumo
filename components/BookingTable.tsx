@@ -36,10 +36,9 @@ const noSubscription = () => () => {};
 /**
  * "Set your table": the booking request as one sentence with editable tokens
  * (guests stepper, day chips, time chips, name), the contact details below,
- * and a line-drawn table where the guests arrive as you go (BookScene). A table
- * seats 1-8: from 6 a card suggests a function (once a visit, dismissible), and
- * trying a 9th guest stops at 8, a guest waits at the edge of the scene and the
- * card offers the switch. What's typed carries over to the other tabs.
+ * and a painted table where the guests take their seats as you go (BookScene). A
+ * table seats 1-8: from 6 a card suggests a function (once a visit, dismissible),
+ * and trying a 9th guest stops at 8 and the card offers the switch. What's typed carries over to the other tabs.
  * Validation is lib/booking's; nothing is sent anywhere in this demo.
  */
 export function BookingTable() {
@@ -142,10 +141,8 @@ export function BookingTable() {
       <BookScene
         kind="table"
         count={seatedNow}
-        waiting={overflow && !confirmed}
         done={Boolean(confirmed)}
-        card={{ title: confirmed ? "CONFIRMED" : "RESERVED", name: shownName || "Your name", when: when || "Day · time", empty: !shownName }}
-        label={`A table for ${seatedNow}${shownName ? `, reserved for ${shownName}` : ""}`}
+        label={`A table for ${seatedNow}${shownName ? `, reserved for ${shownName}` : ""}${when ? `, ${when}` : ""}`}
         testId="table-scene"
       />
     </div>
