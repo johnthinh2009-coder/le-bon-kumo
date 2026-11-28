@@ -2,8 +2,8 @@
    Top to bottom, plain scrolling: no pinned, sticky or sideways sections. The opening (headline left,
    intro right) and an asymmetric photo row; Our story, centred; A day at Le Bon, four staggered photo
    cards; the statement and the shared table full-bleed; the navy band; Come say hello.
-   Photos A1-A7 (scripts/build-about.mjs). Decoration is rationed: four ink ornaments that draw
-   themselves once, two handwritten notes, hairlines between sections. */
+   Photos A1-A7 (scripts/build-about.mjs). Decoration is rationed: four small scroll-linked line scenes
+   beside the headings, two handwritten notes, hairlines between sections. */
 
 /* ── shared editorial pieces ── */
 .about-label {
