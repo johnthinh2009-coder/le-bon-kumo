@@ -88,42 +88,49 @@ test.describe("home: Lumi Lane V1 structure", () => {
     }
   });
 
-  test("footer illustration: the whole painting (3:1 from 768px, the original 3:2 on phones), nothing laid over it, never upscaled past 1.15x", async ({ page }) => {
+  test("footer illustration: the client's painting whole (2:1 in a colour band from 768px, the original 3:2 on phones), never cropped, stretched or upscaled", async ({ page }) => {
     const alt = "Illustration of Le Bon Coffee House & Bar's shopfront in Dernancourt";
-    for (const w of [360, 390, 768, 1024, 1440, 1920, 2400]) {
+    for (const w of [360, 390, 768, 1024, 1440, 1920, 2560]) {
       const wide = w >= 768;
-      // the order: the link columns, the band, the copyright row, the demo note at the very bottom
       await page.setViewportSize({ width: w, height: 900 });
       await page.goto("/visit/");
+      // the order: the link columns, the band, the copyright row, the demo note at the very bottom
       if (w === 1440) {
         const ys = await page.evaluate(() => [".lfooter-grid", "[data-testid=footer-band]", ".lfooter-bar", ".lfooter-demo"].map((sel) => document.querySelector(sel)!.getBoundingClientRect().top));
         expect([...ys].sort((a, b) => a - b)).toEqual(ys);
         expect(await page.getByTestId("footer").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(await page.locator(".lfooter-demo").evaluate((el) => getComputedStyle(el.parentElement!).backgroundColor));
-        expect(await page.getByTestId("footer-band").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
       }
       const scene = page.getByTestId("footer-scene");
-      // the ratio is reserved before the picture loads
+      // the height is reserved before the picture loads
       const before = (await scene.boundingBox())!;
-      expect(before.width / before.height).toBeCloseTo(wide ? 3072 / 880 : 3 / 2, 1);
+      if (wide) expect(Math.round(before.height)).toBe(Math.round(Math.min(560, Math.max(340, 0.3 * w))));
+      else expect(before.width / before.height).toBeCloseTo(3 / 2, 1);
+      expect(Math.round(before.width)).toBe(w);
       await scene.scrollIntoViewIfNeeded();
       const img = scene.locator("img");
       await expect(img).toHaveAttribute("alt", alt);
       await expect(img).toHaveAttribute("loading", "lazy");
       await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
-      expect(await img.evaluate((el: HTMLImageElement) => el.currentSrc)).toMatch(wide ? /\/img\/footer\/footer-wide-\d+\.(avif|webp)$/ : /\/img\/footer\/footer-phone-\d+\.(avif|webp)$/);
-      // the lettering and the logo are the client's, in the picture: nothing is laid over it
-      expect(await scene.evaluate((el) => [...el.querySelectorAll("*")].filter((n) => !["SOURCE", "IMG"].includes(n.tagName)).length)).toBe(0);
-      expect(await img.evaluate((el) => [getComputedStyle(el).objectFit, getComputedStyle(el).objectPosition])).toEqual(["cover", "50% 100%"]);
+      expect(await img.evaluate((el: HTMLImageElement) => el.currentSrc)).toMatch(wide ? /\/img\/footer\/footer-2x1-\d+\.(avif|webp)$/ : /\/img\/footer\/footer-phone-\d+\.(avif|webp)$/);
+      // nothing is laid over the painting
+      expect(await scene.evaluate((el) => [...el.querySelectorAll("*")].filter((n) => !["PICTURE", "SOURCE", "IMG"].includes(n.tagName)).length)).toBe(0);
       const box = (await scene.boundingBox())!;
       expect(box.height).toBeCloseTo(before.height, 0);
-      // full bleed, square corners, centred; never wider than 1.15x the picture
-      expect(Math.round(box.width)).toBe(Math.min(w, 3532));
-      expect(Math.abs(box.x + box.width / 2 - w / 2)).toBeLessThan(2);
-      expect(await scene.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe("0px");
+      const pic = (await img.boundingBox())!;
       if (wide) {
-        expect(box.width / 3072).toBeLessThanOrEqual(1.15);
-        if (w === 1920) expect(Math.abs(box.height - 550)).toBeLessThanOrEqual(2);
-      } else expect(box.width / 1080).toBeLessThanOrEqual(1.15);
+        // centred at the band's full height and its own 2:1 width: never cropped, never stretched, never upscaled
+        expect(pic.height).toBeCloseTo(box.height, 0);
+        expect(pic.width / pic.height).toBeCloseTo(2, 2);
+        expect(Math.abs(pic.x + pic.width / 2 - w / 2)).toBeLessThan(2);
+        expect(pic.height).toBeLessThanOrEqual(1024);
+        // its edges fade into the flat colour bands that continue the scene
+        expect(await img.evaluate((el) => getComputedStyle(el).maskImage)).toContain("linear-gradient");
+        expect(await scene.evaluate((el) => getComputedStyle(el).backgroundImage.match(/linear-gradient/g)?.length)).toBe(2);
+      } else {
+        expect(pic.width).toBeCloseTo(w, 0);
+        expect(pic.width / pic.height).toBeCloseTo(3 / 2, 1);
+        expect(await scene.evaluate((el) => getComputedStyle(el).backgroundImage)).toBe("none");
+      }
     }
   });
 

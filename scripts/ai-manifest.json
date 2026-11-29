@@ -180,7 +180,14 @@
       "source": "Codex (AI), from a written brief (CODEX-FOOTER-WIDE.md)",
       "file": "_reference/footer-2d/footer-wide-3x1.png (3072x1024): footer-final-v2.png pixel for pixel in the centre (x 768-2304), the street continued 768px each side (a neighbour's shopfront, trees, lamps, the fence and the kerb garden); no text, people or cars added",
       "used": "public/img/footer/footer-wide-{1280,1920,2560,3072} via scripts/build-footer.mjs, from 768px wide, in a 3072:880 band covered from the bottom (only empty sky off the top)",
-      "received": "2026-11-28"
+      "received": "2026-11-28",
+      "retired": "2026-11-29: the client doesn't want anything painted into their picture; replaced by footer-2x1, its images deleted"
+    },
+    "footer-2x1": {
+      "source": "Codex, from a written brief (CODEX-FOOTER-STRETCH.md): a content-aware stretch (seam insertion), no generative painting",
+      "file": "_reference/footer-2d/footer-2x1.png (2048x1024): footer-final-v2.png widened by stretching only its plain areas (the left wall, the sky, the fence panels, the paving); the shop, the sign, the umbrellas, the fence, the tables, the electrical box, the tree and the roof protected; every pixel from the original. footer-colors.json: the flat sky, paving, kerb and road colours and line heights at its edges (the right paving line re-measured in scripts/build-footer.mjs)",
+      "used": "public/img/footer/footer-2x1-{1024,1536,2048} via scripts/build-footer.mjs, from 768px wide, whole in the centre of the footer band, which continues in flat colour each side",
+      "received": "2026-11-29"
     }
   },
   "export_pages": {

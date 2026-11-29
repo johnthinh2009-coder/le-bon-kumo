@@ -4,12 +4,14 @@
  * Sources (_reference/footer-2d/):
  *   footer-final-v2.png  (1536x1024) the client-supplied illustration of Le Bon's shopfront, with its real
  *                        lettering and logo drawn in (the wall sign, the fascia, the umbrellas).
- *   footer-wide-3x1.png  (3072x1024) the same painting widened to 3:1 by Codex (logged in
- *                        scripts/ai-manifest.json): the original sits untouched in the centre (x 768-2304,
- *                        pixel for pixel); the street continues 768px each side (a neighbour's shopfront on the
- *                        left, the fence, trees and garden bed on the right). Nothing is drawn over the original.
- * Outputs (public/img/footer/, AVIF + WebP, never wider than their source):
- *   footer-wide   768px and up: the whole 3:1 painting, at 1280, 1920, 2560 and 3072 wide
+ *   footer-2x1.png       (2048x1024) the same painting widened to 2:1 by Codex with a content-aware stretch
+ *                        (logged in scripts/ai-manifest.json): nothing new is painted, every pixel comes from the
+ *                        original; only the plain wall, the sky, the fence panels and the paving were widened,
+ *                        the shop, the sign, the umbrellas, the tree and the roof are untouched in shape.
+ *   footer-colors.json   the flat colours the band continues the scene with on either side (sky, paving, kerb,
+ *                        road) and the heights of their lines at the picture's left and right edges.
+ * Outputs: public/img/footer/ (AVIF + WebP, never wider than their source) and content/footer-colors.json
+ *   footer-2x1    768px and up: the 2:1 painting, at 1024, 1536 and 2048 wide
  *   footer-phone  phones: the original 3:2 painting, whole, at 480, 768 and 1080 wide
  */
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -24,10 +26,10 @@ const ALT = "Illustration of Le Bon Coffee House & Bar's shopfront in Dernancour
 
 export const FOOTER = [
   {
-    id: "footer-wide",
-    src: "footer-wide-3x1.png",
-    widths: [1280, 1920, 2560, 3072],
-    note: "The client's illustration (footer-final-v2.png) untouched in the centre, widened to 3:1 by Codex (AI, logged in scripts/ai-manifest.json)",
+    id: "footer-2x1",
+    src: "footer-2x1.png",
+    widths: [1024, 1536, 2048],
+    note: "The client's illustration (footer-final-v2.png) widened to 2:1 by a content-aware stretch of its plain areas only (Codex; nothing painted in; logged in scripts/ai-manifest.json)",
   },
   { id: "footer-phone", src: "footer-final-v2.png", widths: [480, 768, 1080], note: "Client-supplied illustration (footer-final-v2.png), lettering and logo drawn in by the client; whole, not cropped" },
 ];
@@ -49,6 +51,11 @@ export async function buildFooter(manifest) {
     manifest[id] = { file: `/img/footer/${id}`, widths, width: top, height: Math.round((top * height) / width), alt: ALT, source: "client", demo: true, note };
     process.stdout.write(`  ${id}  ${width}x${height}  ${widths.join("/")}\n`);
   }
+  // the band's side colours, for components/FooterStorefront.tsx
+  const colors = JSON.parse(await readFile(path.join(DIR, "footer-colors.json"), "utf8"));
+  // measured on footer-2x1.png's right edge: the paving starts under the fence's light base, at row 837 (not 848)
+  colors.pavingTopY.right = Number((837 / 1024).toFixed(4));
+  await writeFile(path.join(root, "content", "footer-colors.json"), JSON.stringify(colors, null, 2) + "\n");
   return manifest;
 }
 

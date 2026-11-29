@@ -1491,20 +1491,19 @@
     "demo": true,
     "note": "AI image (Codex, round 15 v2), photoreal, from a written brief of Le Bon's real props and menu; logged in scripts/ai-manifest.json"
   },
-  "footer-wide": {
-    "file": "/img/footer/footer-wide",
+  "footer-2x1": {
+    "file": "/img/footer/footer-2x1",
     "widths": [
-      1280,
-      1920,
-      2560,
-      3072
+      1024,
+      1536,
+      2048
     ],
-    "width": 3072,
+    "width": 2048,
     "height": 1024,
     "alt": "Illustration of Le Bon Coffee House & Bar's shopfront in Dernancourt",
     "source": "client",
     "demo": true,
-    "note": "The client's illustration (footer-final-v2.png) untouched in the centre, widened to 3:1 by Codex (AI, logged in scripts/ai-manifest.json)"
+    "note": "The client's illustration (footer-final-v2.png) widened to 2:1 by a content-aware stretch of its plain areas only (Codex; nothing painted in; logged in scripts/ai-manifest.json)"
   },
   "footer-phone": {
     "file": "/img/footer/footer-phone",
